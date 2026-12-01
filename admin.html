@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>إدارة خدمات كنيسة العذراء والأنبا برام</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --primary-blue: #2563eb;
+      --accent-blue: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      padding-bottom: 92px;
+      line-height: 1.65;
+    }
+
+    .header-bar {
+      background-color: var(--card-bg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-status {
+      background-color: rgba(56, 189, 248, 0.14);
+      color: var(--accent-blue);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cover-banner {
+      width: 100%;
+      background: linear-gradient(135deg, #1e3a8a, #0284c7);
+      padding: 22px 16px;
+      text-align: center;
+      border-radius: 0 0 16px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .cover-banner h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .cover-banner p {
+      color: var(--accent-blue);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .container {
+      padding: 0 16px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px;
+      position: relative;
+    }
+
+    .stat-icon {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+    }
+
+    .stat-title {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+    }
+
+    .stat-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .section-block {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .form-control, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      background-color: var(--bg-dark);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: filter 0.15s ease;
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-blue);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background-color: #475569;
+      color: #fff;
+    }
+
+    .btn-success {
+      background-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-warning {
+      background-color: #b45309;
+      color: #fff;
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #fff;
+    }
+
+    .btn-action {
+      width: auto;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-row > .btn {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      min-width: 680px;
+    }
+
+    .data-table th, .data-table td {
+      padding: 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--card-border);
+      white-space: nowrap;
+    }
+
+    .data-table th {
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background-color: #334155;
+      color: var(--text-main);
+      display: inline-block;
+    }
+
+    .list-item {
+      background-color: var(--bg-dark);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-dark);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+
+    .check-label input {
+      width: auto;
+      accent-color: var(--primary-blue);
+    }
+
+    .pager {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .notice {
+      padding: 11px 13px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      background-color: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .notice.err {
+      background-color: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    .notice.ok {
+      background-color: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #d1fae5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: var(--card-bg);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px;
+      z-index: 100;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1;
+      padding: 2px;
+    }
+
+    .nav-item i {
+      font-size: 1.05rem;
+      margin-bottom: 3px;
+    }
+
+    .nav-item.active {
+      color: var(--accent-blue);
+    }
+
+    .auth-wrap {
+      max-width: 440px;
+      margin: 48px auto;
+    }
+
+    .site-footer {
+      text-align: center;
+      padding: 20px 10px 10px;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      line-height: 1.7;
+    }
+
+    .site-footer a {
+      color: var(--accent-blue);
+      text-decoration: none;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="header-bar">
+    <div class="header-title">
+      <i class="fa-solid fa-church" style="color: var(--accent-blue);"></i>
+      <span>إدارة خدمات كنيسة العذراء والأنبا برام</span>
+    </div>
+    <div class="header-right">
+      <div class="btn-status" id="connection">
+        <i class="fa-solid fa-circle" style="font-size: 8px; color: var(--success);"></i>
+        <span>جارٍ التحقق من الاتصال...</span>
+      </div>
+      <span id="who" style="font-size: 0.78rem; color: var(--text-muted);"></span>
+      <button type="button" id="logout" class="btn btn-danger btn-action hidden">
+        <i class="fa-solid fa-right-from-bracket"></i> خروج
+      </button>
+    </div>
+  </header>
+
+  <div class="container">
+    <section id="login" class="auth-wrap">
+      <div class="cover-banner" style="border-radius: 14px; margin-bottom: 16px;">
+        <h1>خدمات كنيسة العذراء والأنبا برام</h1>
+        <p>دخول الخدام المعتمدين</p>
+      </div>
+      <div class="section-block">
+        <div class="section-title">
+          <i class="fa-solid fa-lock" style="color: var(--accent-blue);"></i>
+          تسجيل الدخول للوحة الإدارة
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="email">البريد الإلكتروني</label>
+          <input id="email" type="email" class="form-control" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">كلمة المرور</label>
+          <input id="password" type="password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <button type="button" id="loginBtn" class="btn btn-primary">
+          <i class="fa-solid fa-right-to-bracket"></i> دخول
+        </button>
+        <div id="loginMsg" class="notice err hidden"></div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 12px;">
+          الدخول متاح للخدام المعتمدين فقط. لا تشارك كلمة المرور.
+        </p>
+      </div>
+    </section>
+
+    <main id="app" class="hidden">
+      <div id="page-home" class="page active">
+        <div class="cover-banner">
+          <h1>خدمات كنيسة العذراء والأنبا برام</h1>
+          <p>لوحة المتابعة وإدارة الخدمة الموحدة</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <i class="fa-solid fa-users stat-icon"></i>
+            <div class="stat-title">إجمالي المخدومين</div>
+            <div class="stat-value" id="nMembers">—</div>
+            <div class="stat-sub">سجل المخدومين</div>
+          </div>
+          <div class="stat-card">
+            <i class="fa-solid fa-user-shield stat-icon"></i>
+            <div class="stat-title">إجمالي الخدام</div>
+            <div class="stat-value" id="nServants">—</div>
+            <div class="stat-sub">فريق الخدمة</div>
+          </div>
+          <div class="stat-card">
+            <i class="fa-solid fa-calendar-check stat-icon" style="color: var(--success);"></i>
+            <div class="stat-title">حضور آخر 7 أيام</div>
+            <div class="stat-value" id="nPresent" style="color: var(--success);">—</div>
+            <div class="stat-sub">خلال الـ 7 أيام الأخيرة</div>
+          </div>
+          <div class="stat-card">
+            <i class="fa-solid fa-calendar-xmark stat-icon" style="color: var(--danger);"></i>
+            <div class="stat-title" style="color: var(--danger);">غياب آخر 7 أيام</div>
+            <div class="stat-value" id="nAbsent" style="color: var(--danger);">—</div>
+            <div class="stat-sub">من الجلسات المسجلة</div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <i class="fa-solid fa-cake-candles" style="color: #ec4899;"></i>
+            أعياد ميلاد الشهر الحالي
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="homeBirthdayStage">تصفية بالمرحلة</label>
+            <select id="homeBirthdayStage" class="form-select"></select>
+          </div>
+          <div id="homeBirthdaysList"></div>
+        </div>
+      </div>
+
+      <div id="page-members" class="page">
+        <div class="section-block" style="margin-top: 16px;">
+          <div class="section-title">
+            <i class="fa-solid fa-users" style="color: var(--accent-blue);"></i>
+            إدارة المخدومين
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="memberSearch">بحث بالاسم أو الكود</label>
+              <input id="memberSearch" class="form-control" placeholder="اكتب الاسم أو الكود..." />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="memberStage">فلتر المرحلة</label>
+              <select id="memberStage" class="form-select"></select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="searchMembers" class="btn btn-primary">
+              <i class="fa-solid fa-magnifying-glass"></i> بحث
+            </button>
+            <button type="button" id="resetMembers" class="btn btn-secondary">
+              <i class="fa-solid fa-rotate-left"></i> إعادة ضبط
+            </button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title" id="memberFormTitle">
+            <i class="fa-solid fa-user-plus" style="color: var(--success);"></i>
+            إضافة مخدوم جديد
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="mName">الاسم الثلاثي أو الرباعي</label>
+              <input id="mName" class="form-control" placeholder="الاسم بالكامل" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mStage">المرحلة</label>
+              <select id="mStage" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mDob">تاريخ الميلاد</label>
+              <input id="mDob" type="date" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mPhone">رقم هاتف المخدوم</label>
+              <input id="mPhone" inputmode="tel" class="form-control" placeholder="01xxxxxxxxx" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mGuardian">رقم هاتف ولي الأمر</label>
+              <input id="mGuardian" inputmode="tel" class="form-control" placeholder="01xxxxxxxxx" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mAddress">العنوان</label>
+              <input id="mAddress" class="form-control" placeholder="عنوان السكن" />
+            </div>
+          </div>
+          <input id="editId" type="hidden" />
+          <div class="btn-row">
+            <button type="button" id="saveMember" class="btn btn-success">
+              <i class="fa-solid fa-floppy-disk"></i> حفظ المخدوم
+            </button>
+            <button type="button" id="cancelEdit" class="btn btn-secondary hidden">
+              <i class="fa-solid fa-xmark"></i> إلغاء التعديل
+            </button>
+          </div>
+          <div id="formMsg" class="notice hidden"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>الكود</th>
+                  <th>الاسم</th>
+                  <th>المرحلة</th>
+                  <th>تاريخ الميلاد</th>
+                  <th>هاتف المخدوم</th>
+                  <th>هاتف ولي الأمر</th>
+                  <th>العنوان</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="membersBody"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button type="button" id="prevPage" class="btn btn-secondary btn-action">السابق</button>
+            <span id="pageInfo" class="badge">صفحة 1</span>
+            <button type="button" id="nextPage" class="btn btn-primary btn-action">التالي</button>
+          </div>
+          <p style="font-size: 0.78rem; color: var(--text-muted); text-align: center; margin-top: 8px;">
+            كل صفحة تعرض 30 مخدومًا لتخفيف التحميل على السحابة.
+          </p>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <i class="fa-solid fa-file-excel" style="color: var(--success);"></i>
+            تصدير بيانات مرحلة أو كل المخدومين Excel
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="exportStageSelect">اختر المرحلة للتصدير</label>
+              <select id="exportStageSelect" class="form-select"></select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="exportStageBtn" class="btn btn-primary">
+              <i class="fa-solid fa-file-excel"></i> تصدير بيانات المرحلة المحددة
+            </button>
+            <button type="button" id="exportMembers" class="btn btn-secondary">
+              <i class="fa-solid fa-table"></i> تصدير كل المخدومين Excel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-attendance" class="page">
+        <div class="section-block" style="margin-top: 16px;">
+          <div class="section-title">
+            <i class="fa-solid fa-clipboard-check" style="color: var(--accent-blue);"></i>
+            تسجيل حضور جلسة اجتماع
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="sessionStage">المرحلة</label>
+              <select id="sessionStage" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sessionDate">تاريخ الجلسة</label>
+              <input id="sessionDate" type="date" class="form-control" />
+            </div>
+          </div>
+          <button type="button" id="loadRoster" class="btn btn-primary">
+            <i class="fa-solid fa-list-check"></i> تحميل كشف المرحلة
+          </button>
+          <div id="rosterInfo" class="notice hidden"></div>
+          <div id="attendanceRoster" style="margin-top: 12px;"></div>
+          <button type="button" id="confirmSession" class="btn btn-success hidden" style="margin-top: 12px;">
+            <i class="fa-solid fa-check-double"></i> تأكيد الجلسة وحفظ الحضور والغياب
+          </button>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <i class="fa-solid fa-file-excel" style="color: var(--success);"></i>
+            تصدير تقرير الحضور والغياب خلال فترة
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="reportFrom">من تاريخ</label>
+              <input id="reportFrom" type="date" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reportTo">إلى تاريخ</label>
+              <input id="reportTo" type="date" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reportStage">المرحلة</label>
+              <select id="reportStage" class="form-select"></select>
+            </div>
+          </div>
+          <button type="button" id="exportAttendance" class="btn btn-primary">
+            <i class="fa-solid fa-file-excel"></i> تصدير تقرير Excel
+          </button>
+        </div>
+      </div>
+
+      <div id="page-servants" class="page">
+        <div class="section-block" style="margin-top: 16px;">
+          <div class="section-title">
+            <i class="fa-solid fa-user-shield" style="color: var(--accent-blue);"></i>
+            إدارة الخدام وحضور القداس
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="sUid">UID الخادم من Firebase Auth</label>
+              <input id="sUid" class="form-control" placeholder="أدخل UID" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sName">اسم الخادم</label>
+              <input id="sName" class="form-control" placeholder="الاسم بالكامل" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sType">نوع الخادم / المرحلة</label>
+              <select id="sType" class="form-select"></select>
+            </div>
+          </div>
+          <button type="button" id="addServant" class="btn btn-primary">
+            <i class="fa-solid fa-user-plus"></i> إضافة / تحديث خادم
+          </button>
+
+          <div class="form-group" style="margin-top: 14px;">
+            <label class="form-label" for="filterServantType">فلتر الخدام حسب النوع أو المرحلة</label>
+            <select id="filterServantType" class="form-select"></select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>النوع / المرحلة</th>
+                  <th>UID</th>
+                  <th>حضور القداس</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="servantsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-tools" class="page">
+        <div class="section-block" style="margin-top: 16px;">
+          <div class="section-title">
+            <i class="fa-solid fa-shield-halved" style="color: var(--success);"></i>
+            النسخ الاحتياطي والاستعادة
+          </div>
+          <div class="btn-row">
+            <button type="button" id="backupJson" class="btn btn-primary">
+              <i class="fa-solid fa-download"></i> تنزيل نسخة JSON كاملة
+            </button>
+          </div>
+          <div class="form-group" style="margin-top: 14px;">
+            <label class="form-label" for="restoreFile">استعادة نسخة JSON</label>
+            <input id="restoreFile" type="file" accept="application/json" class="form-control" />
+          </div>
+          <button type="button" id="restoreJson" class="btn btn-secondary">
+            <i class="fa-solid fa-clock-rotate-left"></i> استعادة النسخة
+          </button>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <i class="fa-solid fa-arrow-up-right-dots" style="color: var(--warning);"></i>
+            ترقية نهاية الموسم حسب العمر
+          </div>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">
+            يحدد المرحلة حسب العمر في التاريخ المرجعي (6 سنين أولى ابتدائي حتى 17 تالتة ثانوي، ومن 18 فأعلى جامعة وخريجين، مع ضبط أي مرحلة غير مطابقة للعمر). يجب تنزيل نسخة احتياطية أولًا.
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="seasonDate">التاريخ المرجعي لحساب العمر</label>
+            <input id="seasonDate" type="date" class="form-control" />
+          </div>
+          <div class="btn-row">
+            <button type="button" id="seasonBackup" class="btn btn-primary">
+              <i class="fa-solid fa-download"></i> تنزيل نسخة احتياطية أولًا
+            </button>
+            <button type="button" id="advanceSeason" class="btn btn-warning" disabled>
+              <i class="fa-solid fa-calendar-check"></i> تنفيذ تحديث المراحل
+            </button>
+          </div>
+          <div id="seasonMsg" class="notice">يجب تنزيل نسخة احتياطية من هذه الشاشة قبل تفعيل الترقية.</div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <i class="fa-solid fa-trash-can" style="color: var(--danger);"></i>
+            مسح سجلات الحضور لفترة محددة
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="clearFrom">من تاريخ</label>
+              <input id="clearFrom" type="date" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="clearTo">إلى تاريخ</label>
+              <input id="clearTo" type="date" class="form-control" />
+            </div>
+          </div>
+          <button type="button" id="clearAttendance" class="btn btn-danger">
+            <i class="fa-solid fa-trash"></i> مسح سجلات الحضور المحددة
+          </button>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 8px;">
+            يتم حذف سجلات الحضور والجلسات للفترة المحددة فقط مع الإبقاء على بيانات المخدومين والخدام.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div style="margin-bottom: 6px;">
+        <a href="https://www.facebook.com/share/1Fgm7x1zB3/" target="_blank" rel="noopener">صفحة الكنيسة</a>
+        ·
+        <a href="https://wa.me/201275606460" target="_blank" rel="noopener">التواصل مع أبونا (01275606460)</a>
+      </div>
+      <div style="font-weight: 700; color: var(--text-main);">كنيسة العذراء والأنبا برام</div>
+      <div>© جميع الحقوق محفوظة</div>
+      <div style="color: var(--accent-blue); margin-top: 2px;">قام بإعداد هذا الموقع Mina.R.S</div>
+    </footer>
+  </div>
+
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <div class="nav-item active" data-page="home">
+      <i class="fa-solid fa-house"></i>
+      <span>الرئيسية</span>
+    </div>
+    <div class="nav-item" data-page="members">
+      <i class="fa-solid fa-users"></i>
+      <span>المخدومين</span>
+    </div>
+    <div class="nav-item" data-page="attendance">
+      <i class="fa-solid fa-clipboard-check"></i>
+      <span>الحضور</span>
+    </div>
+    <div class="nav-item" data-page="servants">
+      <i class="fa-solid fa-user-shield"></i>
+      <span>الخدام</span>
+    </div>
+    <div class="nav-item" data-page="tools">
+      <i class="fa-solid fa-sliders"></i>
+      <span>الإعدادات</span>
+    </div>
+  </nav>
+
+  <script>
+    const firebaseConfig={apiKey:"AIzaSyDktoLss6_3gBT3NWSM5CzfIkWOZBJ5XTY",authDomain:"church-service-system-6570f.firebaseapp.com",projectId:"church-service-system-6570f",storageBucket:"church-service-system-6570f.firebasestorage.app",messagingSenderId:"409923271188",appId:"1:409923271188:web:e9755273b26614fd260501",measurementId:"G-3HZKHMDBQH"};
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), db = firebase.firestore();
+    const ADMINS=['rg3iU5AGKJhHfdDwvlmGx6W246l1','TMb7LV3RVYQ9Q99SSAAXo2RHDol2','LetYeCsMoqRweLocQnaH7SypThy1','qGWAThnLp4VkPLQgxRMH9xdIbJX2','Lh0InUGiJQfby22IFs5pXc6BPav1','sXLkhhfy5Nb2KNC9I6ZB2gnGJCO2','ENarj5amsaOgCpQF14xdnioydno1','wmBvtVLtL8PoG0a4T7A3I6u7Aus1','Tod08rLveYe87Bk58nTQo0icrKj1','0DlZtAjD2dSkUI9HJ8n6cXIWgJf1','pil4Xt8UN8aN6kBt1VOFz3au09B2','tLaPzl4b8oR1pqtUiFdTp7Gy00K2','dWzlutBDXsgneyFYh4KJSKHvMw63','3Z3ocSwgwfYeytaPjdJdxbca94r1','FCksidDtdcWqmwlTye9g6oXNDWn1','NFpSTsQ98mQ0Ezy5TM7mBm9slPG2','hk08aZ7KyjUt6tMtXWct9BYPIE43','oID4RVOlx6TSps0lpdTBsoI9or33','rDnsfxP9xxYo95GBfyI152xcdff2','YSLa3s3KjxX6y4Wv7fz9A17KnPk1','hkJpyshYoLdpptQWxcIYgPpPGSA3','OZPIRVtjFgSiifK2Z4dipkpkgv12','g8tNngb3CybbrwLkNcwJZ2IbILF2','dPcPN1Ax8BRrHOY6PgJ8AovV2ck2','v3yj9WnnIQV8ZLYdZKM5ZTLqe2R2','is7w47Rxx3UVSBIfLVnqO2PHCHv1','zXUHozldYzOYdU07tOqJEXf6ISq1','6y4mqV49JVZ40QmUXWJCk78dl8I3','wuabDkqCewcqYffB3So8UVX2rDg1','BqtIc6a0drQgKetIPtlwbkGSoGf1','tgUY8LvOp0hwdI3TUZgM3TMsiir1'];
+    const STAGES=['أولى وثانية ابتدائي','تالتة ورابعة ابتدائي','خامسة وسادسة ابتدائي','إعدادي','ثانوي','جامعة وخريجين'];
+    const TYPES=STAGES.map(x=>'خادم '+x).concat(['أب كاهن','خادم عام']);
+
+    const $ = id => document.getElementById(id);
+    let me = null, rows = [], servants = [], cursorStack = [], page = 0, lastVisible = null, roster = [];
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function setMsg(id, t, kind = '') {
+      const e = $(id);
+      e.textContent = t;
+      e.className = 'notice ' + kind;
+      e.classList.remove('hidden');
+    }
+
+    function fillSelect(id, arr, allLabel = null) {
+      const first = allLabel ? `<option value="">${esc(allLabel)}</option>` : '<option value="">اختر</option>';
+      $(id).innerHTML = first + arr.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    }
+
+    fillSelect('memberStage', STAGES, 'كل المراحل');
+    fillSelect('homeBirthdayStage', STAGES, 'كل المراحل');
+    fillSelect('exportStageSelect', STAGES);
+    fillSelect('mStage', STAGES);
+    fillSelect('sessionStage', STAGES);
+    fillSelect('reportStage', STAGES, 'كل المراحل');
+    fillSelect('sType', TYPES);
+    fillSelect('filterServantType', TYPES, 'كل الأنواع والمراحل');
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    $('sessionDate').value = todayStr;
+    $('reportTo').value = todayStr;
+    $('reportFrom').value = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+    $('seasonDate').value = todayStr;
+
+    function stageForAge(age) {
+      if (age <= 7) return STAGES[0];
+      if (age <= 9) return STAGES[1];
+      if (age <= 11) return STAGES[2];
+      if (age <= 14) return STAGES[3];
+      if (age <= 17) return STAGES[4];
+      return STAGES[5];
+    }
+
+    function ageAt(dob, asOf) {
+      const b = new Date(dob + 'T00:00:00');
+      const r = new Date(asOf + 'T00:00:00');
+      let a = r.getFullYear() - b.getFullYear();
+      if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) a--;
+      return a;
+    }
+
+    function friendly(e) {
+      return ({
+        'auth/invalid-credential': 'البريد أو كلمة المرور غير صحيحة',
+        'auth/too-many-requests': 'محاولات كثيرة، حاول لاحقًا',
+        'permission-denied': 'لا توجد صلاحية لتنفيذ العملية',
+        'unavailable': 'السحابة غير متاحة حاليًا، تحقق من الإنترنت'
+      })[e?.code] || e?.message || 'حدث خطأ غير متوقع';
+    }
+
+    document.querySelectorAll('.nav-item[data-page]').forEach(nav => {
+      nav.onclick = () => {
+        document.querySelectorAll('.nav-item[data-page]').forEach(n => n.classList.toggle('active', n === nav));
+        document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + nav.dataset.page));
+        if (nav.dataset.page === 'home') loadHomeBirthdays();
+      };
+    });
+
+    $('loginBtn').onclick = async () => {
+      try {
+        await auth.signInWithEmailAndPassword($('email').value.trim(), $('password').value);
+      } catch (e) {
+        setMsg('loginMsg', friendly(e), 'err');
+      }
+    };
+
+    $('logout').onclick = () => auth.signOut();
+
+    auth.onAuthStateChanged(async u => {
+      me = u;
+      if (!u) {
+        $('login').classList.remove('hidden');
+        $('app').classList.add('hidden');
+        $('logout').classList.add('hidden');
+        $('bottomNav').classList.add('hidden');
+        $('who').textContent = '';
+        return;
+      }
+      if (!ADMINS.includes(u.uid)) {
+        await auth.signOut();
+        setMsg('loginMsg', 'هذا الحساب غير معتمد لإدارة الموقع', 'err');
+        return;
+      }
+      $('loginMsg').classList.add('hidden');
+      $('login').classList.add('hidden');
+      $('app').classList.remove('hidden');
+      $('logout').classList.remove('hidden');
+      $('bottomNav').classList.remove('hidden');
+      $('who').textContent = u.email || u.uid;
+      await refreshDashboard();
+      await loadHomeBirthdays();
+      await loadMembers(true);
+      await loadServants();
+      pingCloud();
+    });
+
+    function pingCloud() {
+      const run = async () => {
+        try {
+          await db.collection('system').doc('health').get({ source: 'server' });
+          $('connection').innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;color:#34d399;"></i><span>متصل بالسحابة</span>';
+          $('connection').style.color = '#34d399';
+        } catch (e) {
+          $('connection').innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;color:#fca5a5;"></i><span>تعذر الاتصال بالسحابة: ' + esc(friendly(e)) + '</span>';
+          $('connection').style.color = '#fca5a5';
+        }
+      };
+      run();
+      window.addEventListener('online', run);
+      window.addEventListener('offline', () => {
+        $('connection').innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;color:#fca5a5;"></i><span>لا يوجد اتصال بالإنترنت</span>';
+        $('connection').style.color = '#fca5a5';
+      });
+    }
+
+    async function count(q) {
+      try {
+        return (await q.count().get()).data().count;
+      } catch (e) {
+        return (await q.get()).size;
+      }
+    }
+
+    async function refreshDashboard() {
+      try {
+        const since = new Date();
+        since.setDate(since.getDate() - 6);
+        const from = since.toISOString().slice(0, 10);
+        const to = new Date().toISOString().slice(0, 10);
+        const [m, s, p, ab] = await Promise.all([
+          count(db.collection('members_public')),
+          count(db.collection('servants')),
+          count(db.collection('attendance_records').where('status', '==', 'present').where('date', '>=', from).where('date', '<=', to)),
+          count(db.collection('attendance_records').where('status', '==', 'absent').where('date', '>=', from).where('date', '<=', to))
+        ]);
+        $('nMembers').textContent = m;
+        $('nServants').textContent = s;
+        $('nPresent').textContent = p;
+        $('nAbsent').textContent = ab;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function loadHomeBirthdays() {
+      try {
+        const mm = String(new Date().getMonth() + 1).padStart(2, '0');
+        const stageFilter = $('homeBirthdayStage').value;
+        const s = await db.collection('members_private').where('birthMonth', '==', mm).get();
+        const arr = await Promise.all(s.docs.map(async d => {
+          const p = d.data();
+          const m = await db.collection('members_public').doc(d.id).get();
+          return m.exists ? { ...m.data(), dob: p.dob } : null;
+        }));
+        const filtered = arr.filter(Boolean).filter(x => !stageFilter || x.stage === stageFilter).sort((a, b) => a.dob.localeCompare(b.dob));
+        $('homeBirthdaysList').innerHTML = filtered.map(x => `
+          <div class="list-item">
+            <div>
+              <strong>${esc(x.name)}</strong>
+              <div style="font-size: 0.78rem; color: var(--text-muted);">${esc(x.stage)} · تاريخ الميلاد: ${esc(x.dob)}</div>
+            </div>
+            <span class="badge">#${esc(x.code)}</span>
+          </div>
+        `).join('') || '<p style="font-size: 0.84rem; color: var(--text-muted); text-align: center; padding: 10px;">لا توجد أعياد ميلاد لهذا الشهر حسب الفلتر.</p>';
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    $('homeBirthdayStage').onchange = loadHomeBirthdays;
+
+    async function privateFor(id) {
+      const d = await db.collection('members_private').doc(id).get();
+      return d.exists ? d.data() : {};
+    }
+
+    async function loadMembers(reset = false) {
+      if (reset) { cursorStack = []; page = 0; }
+      let q = db.collection('members_public');
+      const stage = $('memberStage').value, term = $('memberSearch').value.trim();
+      if (stage) q = q.where('stage', '==', stage);
+      if (term && /^\d+$/.test(term)) {
+        q = q.where('code', '==', term).limit(30);
+      } else {
+        if (term) q = q.orderBy('searchName').startAt(term.toLocaleLowerCase('ar')).endAt(term.toLocaleLowerCase('ar') + '\uf8ff');
+        else q = q.orderBy('name');
+        if (page > 0 && cursorStack[page - 1]) q = q.startAfter(cursorStack[page - 1]);
+        q = q.limit(30);
+      }
+      try {
+        const snap = await q.get();
+        rows = await Promise.all(snap.docs.map(async d => ({ id: d.id, ...d.data(), private: await privateFor(d.id) })));
+        lastVisible = snap.size === 30 && !/^\d+$/.test(term) ? snap.docs[snap.docs.length - 1] : null;
+        if (lastVisible) cursorStack[page] = lastVisible;
+        $('pageInfo').textContent = `صفحة ${page + 1} — ${rows.length} سجل`;
+        renderMembers();
+      } catch (e) {
+        alert('تعذر تحميل المخدومين: ' + friendly(e));
+      }
+    }
+
+    function renderMembers() {
+      $('membersBody').innerHTML = rows.map(x => `
+        <tr>
+          <td><strong>${esc(x.code)}</strong></td>
+          <td>${esc(x.name)}</td>
+          <td><span class="badge">${esc(x.stage)}</span></td>
+          <td>${esc(x.private.dob || '-')}</td>
+          <td>${esc(x.private.phone || '-')}</td>
+          <td>${esc(x.private.guardianPhone || '-')}</td>
+          <td>${esc(x.private.address || '-')}</td>
+          <td>
+            <button type="button" class="btn btn-secondary btn-action" onclick="editMember('${esc(x.id)}')">تعديل</button>
+            <button type="button" class="btn btn-danger btn-action" onclick="deleteMember('${esc(x.id)}')">حذف</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" style="text-align:center;">لا توجد نتائج</td></tr>';
+    }
+
+    $('searchMembers').onclick = () => loadMembers(true);
+    $('resetMembers').onclick = () => { $('memberSearch').value = ''; $('memberStage').value = ''; loadMembers(true); };
+    $('prevPage').onclick = () => { if (page > 0) { page--; loadMembers(false); } };
+    $('nextPage').onclick = () => { if (lastVisible) { page++; loadMembers(false); } };
+
+    function privateData(dob, phone, guardian, address) {
+      return { dob, birthMonth: dob.slice(5, 7), phone, guardianPhone: guardian, address, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    }
+
+    function publicData(name, stage, code) {
+      return { name, searchName: name.trim().toLocaleLowerCase('ar'), stage, code, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    }
+
+    $('saveMember').onclick = async () => {
+      const name = $('mName').value.trim(), stage = $('mStage').value, dob = $('mDob').value, phone = $('mPhone').value.trim(), guardian = $('mGuardian').value.trim(), address = $('mAddress').value.trim(), id = $('editId').value;
+      if (name.split(/\s+/).length < 3 || !stage || !dob || !phone || !guardian || !address) return alert('أكمل الاسم الثلاثي وجميع البيانات المطلوبة');
+      try {
+        if (id) {
+          const b = db.batch();
+          b.set(db.collection('members_public').doc(id), publicData(name, stage, rows.find(x => x.id === id)?.code || ''), { merge: true });
+          b.set(db.collection('members_private').doc(id), privateData(dob, phone, guardian, address), { merge: true });
+          await b.commit();
+          setMsg('formMsg', 'تم تحديث بيانات المخدوم بنجاح', 'ok');
+        } else {
+          const idNew = db.collection('members_public').doc().id;
+          const code = await reserveAdminCode(idNew, name, stage, dob, phone, guardian, address);
+          setMsg('formMsg', 'تمت الإضافة بنجاح. كود المخدوم: ' + code, 'ok');
+        }
+        clearMemberForm();
+        await loadMembers(true);
+        await refreshDashboard();
+      } catch (e) {
+        alert('تعذر الحفظ: ' + friendly(e));
+      }
+    };
+
+    async function reserveAdminCode(id, name, stage, dob, phone, guardian, address) {
+      for (let i = 0; i < 20; i++) {
+        const code = String(10000000 + Math.floor(Math.random() * 90000000));
+        const cr = db.collection('codes').doc(code), pr = db.collection('members_public').doc(id), pv = db.collection('members_private').doc(id);
+        try {
+          return await db.runTransaction(async tx => {
+            const exists = await tx.get(cr);
+            if (exists.exists) return null;
+            tx.set(cr, { memberId: id, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            tx.set(pr, { ...publicData(name, stage, code), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            tx.set(pv, privateData(dob, phone, guardian, address));
+            return code;
+          }) || null;
+        } catch (e) {
+          if (e.code !== 'aborted') throw e;
+        }
+      }
+      throw new Error('تعذر حجز كود فريد بعد عدة محاولات');
+    }
+
+    window.editMember = id => {
+      const x = rows.find(a => a.id === id);
+      if (!x) return;
+      $('editId').value = id;
+      $('mName').value = x.name;
+      $('mStage').value = x.stage;
+      $('mDob').value = x.private.dob || '';
+      $('mPhone').value = x.private.phone || '';
+      $('mGuardian').value = x.private.guardianPhone || '';
+      $('mAddress').value = x.private.address || '';
+      $('memberFormTitle').innerHTML = '<i class="fa-solid fa-pen-to-square" style="color:var(--accent-blue);"></i> تعديل بيانات المخدوم';
+      $('cancelEdit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteMember = async id => {
+      if (!confirm('حذف المخدوم وبياناته الخاصة نهائيًا؟')) return;
+      try {
+        const b = db.batch();
+        b.delete(db.collection('members_public').doc(id));
+        b.delete(db.collection('members_private').doc(id));
+        await b.commit();
+        await loadMembers(true);
+        await refreshDashboard();
+      } catch (e) {
+        alert(friendly(e));
+      }
+    };
+
+    $('cancelEdit').onclick = clearMemberForm;
+    function clearMemberForm() {
+      ['mName', 'mDob', 'mPhone', 'mGuardian', 'mAddress', 'editId'].forEach(id => $(id).value = '');
+      $('memberFormTitle').innerHTML = '<i class="fa-solid fa-user-plus" style="color:var(--success);"></i> إضافة مخدوم جديد';
+      $('cancelEdit').classList.add('hidden');
+    }
+
+    $('loadRoster').onclick = async () => {
+      const stage = $('sessionStage').value, date = $('sessionDate').value;
+      if (!stage || !date) return alert('اختر المرحلة والتاريخ');
+      try {
+        const id = encodeURIComponent(stage) + '_' + date;
+        const existing = await db.collection('attendance_sessions').doc(id).get();
+        if (existing.exists) return alert('تم تسجيل اجتماع لهذه المرحلة في هذا التاريخ بالفعل');
+        const snap = await db.collection('members_public').where('stage', '==', stage).orderBy('name').get();
+        roster = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (roster.length > 499) {
+          roster = [];
+          return alert('عدد المخدومين في المرحلة تجاوز الحد الآمن للمعاملة الواحدة (499).');
+        }
+        $('rosterInfo').classList.remove('hidden');
+        $('rosterInfo').textContent = `عدد المخدومين في مرحلة ${stage}: ${roster.length}. حدد الحاضرين فقط، وسيُسجل الباقون غيابًا تلقائيًا عند التأكيد.`;
+        $('attendanceRoster').innerHTML = roster.map(x => `
+          <label class="check-label" style="margin-bottom: 8px;">
+            <input class="present" type="checkbox" value="${esc(x.id)}" />
+            <strong>#${esc(x.code)}</strong> — ${esc(x.name)}
+          </label>
+        `).join('') || '<p style="color: var(--text-muted); text-align: center;">لا يوجد مخدومون مسجلون في هذه المرحلة.</p>';
+        $('confirmSession').classList.toggle('hidden', !roster.length);
+      } catch (e) {
+        alert(friendly(e));
+      }
+    };
+
+    $('confirmSession').onclick = async () => {
+      if (!roster.length) return;
+      const stage = $('sessionStage').value, date = $('sessionDate').value;
+      const sessionId = encodeURIComponent(stage) + '_' + date;
+      const sessionRef = db.collection('attendance_sessions').doc(sessionId);
+      const present = new Set([...document.querySelectorAll('.present:checked')].map(x => x.value));
+      if (!confirm(`تأكيد جلسة ${stage} بتاريخ ${date}؟\nحضور: ${present.size}\nغياب: ${roster.length - present.size}`)) return;
+      try {
+        await db.runTransaction(async tx => {
+          const old = await tx.get(sessionRef);
+          if (old.exists) throw new Error('تم تسجيل هذا الاجتماع بالفعل');
+          const refs = roster.map(m => db.collection('attendance_records').doc(sessionId + '_' + m.id));
+          const existing = await Promise.all(refs.map(r => tx.get(r)));
+          if (existing.some(x => x.exists)) throw new Error('توجد سجلات سابقة متعارضة لهذا الاجتماع');
+          tx.set(sessionRef, {
+            date, stage, total: roster.length, present: present.size, absent: roster.length - present.size,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: me.uid
+          });
+          refs.forEach((r, i) => tx.set(r, {
+            sessionId, date, stage, memberId: roster[i].id, code: roster[i].code, name: roster[i].name,
+            status: present.has(roster[i].id) ? 'present' : 'absent',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }));
+        });
+        alert('تم حفظ الجلسة والحضور والغياب بنجاح');
+        roster = [];
+        $('attendanceRoster').innerHTML = '';
+        $('rosterInfo').classList.add('hidden');
+        $('confirmSession').classList.add('hidden');
+        await refreshDashboard();
+      } catch (e) {
+        alert('لم يتم حفظ الجلسة: ' + friendly(e));
+      }
+    };
+
+    $('exportAttendance').onclick = async () => {
+      const from = $('reportFrom').value, to = $('reportTo').value, stage = $('reportStage').value;
+      if (!from || !to || from > to) return alert('حدد فترة صحيحة');
+      try {
+        let q = db.collection('attendance_records').where('date', '>=', from).where('date', '<=', to);
+        if (stage) q = q.where('stage', '==', stage);
+        const s = await q.get();
+        const data = [['التاريخ', 'المرحلة', 'الكود', 'الاسم', 'الحالة']];
+        s.forEach(d => {
+          const x = d.data();
+          data.push([x.date, x.stage, x.code, x.name, x.status === 'present' ? 'حاضر' : 'غائب']);
+        });
+        saveXlsx('تقرير_الحضور.xlsx', 'الحضور', data);
+        alert('تم تصدير ' + (data.length - 1) + ' سجل');
+      } catch (e) {
+        alert('تعذر التصدير: ' + friendly(e));
+      }
+    };
+
+    function saveXlsx(file, sheet, rowsData) {
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rowsData), sheet);
+        XLSX.writeFile(wb, file);
+      } else {
+        const csv = '\ufeff' + rowsData.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+        download(file.replace('.xlsx', '.csv'), csv, 'text/csv;charset=utf-8');
+      }
+    }
+
+    function download(n, c, t) {
+      const a = document.createElement('a');
+      const u = URL.createObjectURL(new Blob([c], { type: t }));
+      a.href = u;
+      a.download = n;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1500);
+    }
+
+    $('addServant').onclick = async () => {
+      const uid = $('sUid').value.trim(), name = $('sName').value.trim(), type = $('sType').value;
+      if (!ADMINS.includes(uid)) return alert('UID غير موجود ضمن قائمة الحسابات المعتمدة');
+      if (!name || !type) return alert('أكمل البيانات');
+      try {
+        await db.collection('servants').doc(uid).set({ uid, name, type, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        $('sUid').value = $('sName').value = '';
+        await loadServants();
+        await refreshDashboard();
+      } catch (e) {
+        alert(friendly(e));
+      }
+    };
+
+    $('filterServantType').onchange = renderServants;
+
+    async function loadServants() {
+      try {
+        const s = await db.collection('servants').orderBy('name').get();
+        servants = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderServants();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderServants() {
+      const filterVal = $('filterServantType').value;
+      const list = servants.filter(x => !filterVal || x.type === filterVal);
+      $('servantsBody').innerHTML = list.map(x => `
+        <tr>
+          <td>${esc(x.name)}</td>
+          <td><span class="badge" style="background-color: #0284c7;">${esc(x.type)}</span></td>
+          <td style="font-size: 0.76rem; color: var(--text-muted);">${esc(x.uid)}</td>
+          <td>
+            <button type="button" class="btn btn-success btn-action" onclick="markMass('${esc(x.id)}')">
+              <i class="fa-solid fa-church"></i> حضر قداس هذا الأسبوع
+            </button>
+          </td>
+          <td>
+            <button type="button" class="btn btn-danger btn-action" onclick="removeServant('${esc(x.id)}')">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" style="text-align:center;">لا يوجد خدام مطابقون للفلتر</td></tr>';
+    }
+
+    window.markMass = async id => {
+      const d = new Date(), day = (d.getDay() + 1) % 7;
+      d.setDate(d.getDate() - day);
+      const week = d.toISOString().slice(0, 10);
+      try {
+        const ref = db.collection('servant_mass').doc(id + '_' + week);
+        await db.runTransaction(async tx => {
+          const x = await tx.get(ref);
+          if (x.exists) throw new Error('تم تسجيل حضور القداس لهذا الأسبوع مسبقًا');
+          tx.set(ref, { servantId: id, weekStart: week, attended: true, markedBy: me.uid, markedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        });
+        alert('تم تسجيل حضور القداس لهذا الأسبوع');
+      } catch (e) {
+        alert(friendly(e));
+      }
+    };
+
+    window.removeServant = async id => {
+      if (confirm('حذف سجل الخادم؟')) {
+        await db.collection('servants').doc(id).delete();
+        await loadServants();
+        await refreshDashboard();
+      }
+    };
+
+    async function readAll(col) {
+      let all = [], cursor = null;
+      while (true) {
+        let q = db.collection(col).orderBy(firebase.firestore.FieldPath.documentId()).limit(400);
+        if (cursor) q = q.startAfter(cursor);
+        const s = await q.get();
+        all.push(...s.docs.map(d => ({ id: d.id, ...d.data() })));
+        if (s.size < 400) break;
+        cursor = s.docs[s.docs.length - 1];
+      }
+      return all;
+    }
+
+    async function makeBackup() {
+      const data = { format: 'church-service-backup-v2', projectId: firebaseConfig.projectId, createdAt: new Date().toISOString(), collections: {} };
+      for (const c of ['members_public', 'members_private', 'codes', 'servants', 'attendance_sessions', 'attendance_records', 'servant_mass']) {
+        data.collections[c] = await readAll(c);
+      }
+      return data;
+    }
+
+    $('backupJson').onclick = async () => {
+      try {
+        const b = await makeBackup();
+        download('church_backup_' + Date.now() + '.json', JSON.stringify(b, null, 2), 'application/json');
+        alert('تم تنزيل النسخة الاحتياطية بنجاح');
+      } catch (e) {
+        alert('فشل النسخ الاحتياطي: ' + friendly(e));
+      }
+    };
+
+    $('exportStageBtn').onclick = async () => {
+      const stage = $('exportStageSelect').value;
+      if (!stage) return alert('اختر المرحلة أولًا');
+      try {
+        const pubAll = await readAll('members_public');
+        const pub = pubAll.filter(x => x.stage === stage);
+        const priv = [];
+        for (let i = 0; i < pub.length; i += 40) {
+          priv.push(...await Promise.all(pub.slice(i, i + 40).map(x => privateFor(x.id))));
+        }
+        const data = [['الكود', 'الاسم', 'المرحلة', 'تاريخ الميلاد', 'هاتف المخدوم', 'هاتف ولي الأمر', 'العنوان'], ...pub.map((x, i) => [x.code, x.name, x.stage, priv[i]?.dob || '', priv[i]?.phone || '', priv[i]?.guardianPhone || '', priv[i]?.address || ''])];
+        saveXlsx(`مخدومو_${stage.replace(/\s+/g, '_')} .xlsx`.trim(), 'المخدومين', data);
+      } catch (e) {
+        alert('تعذر التصدير: ' + friendly(e));
+      }
+    };
+
+    $('exportMembers').onclick = async () => {
+      try {
+        const pub = await readAll('members_public'), priv = [];
+        for (let i = 0; i < pub.length; i += 40) {
+          priv.push(...await Promise.all(pub.slice(i, i + 40).map(x => privateFor(x.id))));
+        }
+        const data = [['الكود', 'الاسم', 'المرحلة', 'تاريخ الميلاد', 'هاتف المخدوم', 'هاتف ولي الأمر', 'العنوان'], ...pub.map((x, i) => [x.code, x.name, x.stage, priv[i]?.dob || '', priv[i]?.phone || '', priv[i]?.guardianPhone || '', priv[i]?.address || ''])];
+        saveXlsx('كل_المخدومين.xlsx', 'المخدومين', data);
+      } catch (e) {
+        alert('تعذر التصدير: ' + friendly(e));
+      }
+    };
+
+    $('restoreJson').onclick = async () => {
+      const f = $('restoreFile').files[0];
+      if (!f) return alert('اختر ملف النسخة');
+      if (!confirm('الاستعادة ستضيف أو تحدّث السجلات الموجودة. هل تريد المتابعة؟')) return;
+      try {
+        const raw = JSON.parse(await f.text()), data = raw.collections || raw;
+        if (raw.projectId && raw.projectId !== firebaseConfig.projectId) throw new Error('هذه النسخة تخص مشروع Firebase مختلفًا');
+        for (const c of ['members_public', 'members_private', 'codes', 'servants', 'attendance_sessions', 'attendance_records', 'servant_mass']) {
+          const arr = data[c] || [];
+          for (let i = 0; i < arr.length; i += 400) {
+            const b = db.batch();
+            const chunk = arr.slice(i, i + 400);
+            if (c === 'codes') {
+              const checks = await Promise.all(chunk.map(v => db.collection(c).doc(v.id).get()));
+              chunk.forEach((v, j) => {
+                if (!checks[j].exists) {
+                  const { id, ...fields } = v;
+                  b.set(db.collection(c).doc(id), fields);
+                }
+              });
+            } else {
+              chunk.forEach(v => {
+                const { id, ...fields } = v;
+                if (!id) throw new Error('سجل بلا ID في ' + c);
+                b.set(db.collection(c).doc(id), fields, { merge: true });
+              });
+            }
+            await b.commit();
+          }
+        }
+        alert('تمت الاستعادة بنجاح');
+        await refreshDashboard();
+        await loadMembers(true);
+        await loadServants();
+      } catch (e) {
+        alert('فشلت الاستعادة: ' + friendly(e));
+      }
+    };
+
+    $('clearAttendance').onclick = async () => {
+      const from = $('clearFrom').value, to = $('clearTo').value;
+      if (!from || !to || from > to) return alert('حدد فترة صحيحة');
+      if (!confirm('سيتم حذف سجلات الحضور والجلسات بين التاريخين. تأكد من حفظ تقرير ونسخة احتياطية أولًا. استمرار؟')) return;
+      try {
+        for (const c of ['attendance_records', 'attendance_sessions']) {
+          const q = db.collection(c).where('date', '>=', from).where('date', '<=', to), s = await q.get();
+          for (let i = 0; i < s.docs.length; i += 400) {
+            const b = db.batch();
+            s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref));
+            await b.commit();
+          }
+        }
+        alert('تم حذف سجلات الفترة المحددة');
+        await refreshDashboard();
+      } catch (e) {
+        alert(friendly(e));
+      }
+    };
+
+    let seasonBackupReady = false;
+    $('seasonBackup').onclick = async () => {
+      try {
+        const b = await makeBackup();
+        download('church_before_season_' + Date.now() + '.json', JSON.stringify(b, null, 2), 'application/json');
+        seasonBackupReady = true;
+        $('advanceSeason').disabled = false;
+        setMsg('seasonMsg', 'تم تنزيل النسخة الاحتياطية. راجع التاريخ المرجعي ثم نفّذ الترقية.', 'ok');
+      } catch (e) {
+        setMsg('seasonMsg', 'فشل النسخ الاحتياطي: ' + friendly(e), 'err');
+      }
+    };
+
+    $('advanceSeason').onclick = async () => {
+      const asOf = $('seasonDate').value;
+      if (!seasonBackupReady || !asOf) return alert('نزّل النسخة الاحتياطية وحدد التاريخ المرجعي أولًا');
+      if (!confirm('تحديث مرحلة كل مخدوم حسب تاريخ ميلاده في التاريخ المرجعي ' + asOf + '؟')) return;
+      try {
+        const priv = await readAll('members_private');
+        let changed = 0;
+        for (let i = 0; i < priv.length; i += 350) {
+          const chunk = priv.slice(i, i + 350);
+          const pubs = await Promise.all(chunk.map(x => db.collection('members_public').doc(x.id).get()));
+          const b = db.batch();
+          chunk.forEach((p, j) => {
+            if (!p.dob || !pubs[j].exists) return;
+            const age = ageAt(p.dob, asOf);
+            if (age < 6) return;
+            const stage = stageForAge(age);
+            if (pubs[j].data().stage !== stage) {
+              b.update(pubs[j].ref, { stage, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+              changed++;
+            }
+          });
+          await b.commit();
+        }
+        alert('تم تحديث مراحل ' + changed + ' مخدوم');
+        seasonBackupReady = false;
+        $('advanceSeason').disabled = true;
+        await loadMembers(true);
+        await refreshDashboard();
+      } catch (e) {
+        alert('تعذر تحديث المراحل: ' + friendly(e));
+      }
+    };
+  </script>
+</body>
+</html>
