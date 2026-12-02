@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -799,7 +800,7 @@
             إنشاء جلسة حضور جديدة
           </div>
           <p class="section-desc" style="line-height: 1.8;">
-            اختار تاريخ الجلسة والمراحل المشاركة. أي شخص من المراحل المختارة لا يُسجَّل حاضرًا يُحسب غائبًا عند التأكيد، وإذا خرجت قبل التأكيد تُحفظ الجلسة في المسودات لاستكمالها لاحقًا.
+            اختار تاريخ الجلسة والمراحل المشاركة. يمكنك فتح أكثر من جلسة في نفس اليوم لفئات مختلفة، وإذا فتحت مرحلة مسجلة بالفعل في نفس اليوم سيتم دمج الحاضرين تلقائياً دون تكرار الغياب.
           </p>
           <div class="form-group">
             <label class="form-label" for="sessionDate">تاريخ الجلسة</label>
@@ -1002,12 +1003,13 @@
     const SERVANT_ROLES = STAGES.concat(['خادم عام', 'أب كاهن']);
     const PAGE_SIZE = 30;
     const COUNTER_DOC = 'system/members_counter';
-    const SCHOOL_YEAR_START_MONTH = 8; // سبتمبر (0-indexed: 8)
+    const SCHOOL_YEAR_START_MONTH = 8;
     const BACKUP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
     const $ = id => document.getElementById(id);
     let me = null;
     let allPublicMembers = [];
+    let privateCache = new Map();
     let filteredMembers = [];
     let servants = [];
     let todayMassSet = new Set();
@@ -1015,6 +1017,7 @@
     let currentDraft = null;
     let presentIds = [];
     let page = 1;
+    let searchTimer = null;
     let backupDownloadedAtMs = 0;
     let exportedPeriodKey = null;
     let exportedSessionIds = [];
@@ -1188,6 +1191,21 @@
 
     $('logout').onclick = () => auth.signOut();
 
+    async function syncCounterWithHighestCode() {
+      try {
+        const highest = allPublicMembers.reduce((max, m) => Math.max(max, parseInt(m.code, 10) || 0), 0);
+        if (!highest) return;
+        const ref = db.doc(COUNTER_DOC);
+        await db.runTransaction(async tx => {
+          const snap = await tx.get(ref);
+          const curr = snap.exists ? (parseInt(snap.data().lastCode, 10) || 0) : 0;
+          if (curr < highest) tx.set(ref, { lastCode: highest }, { merge: true });
+        });
+      } catch (e) {
+        console.warn('Counter sync note:', e);
+      }
+    }
+
     auth.onAuthStateChanged(async u => {
       me = u;
       if (!u) {
@@ -1213,6 +1231,7 @@
         loadServants(),
         loadSessionsData()
       ]);
+      await syncCounterWithHighestCode();
       await loadHomeBirthdays();
     });
 
@@ -1257,14 +1276,11 @@
       try {
         const mm = String(new Date().getMonth() + 1).padStart(2, '0');
         const stageFilter = $('homeBirthdayStage').value;
-        const snap = await db.collection('members_private').where('birthMonth', '==', mm).get();
-        const pubMap = new Map(allPublicMembers.map(m => [m.id, m]));
         const list = [];
-        snap.forEach(d => {
-          const priv = d.data();
-          const pub = pubMap.get(d.id);
-          if (!pub) return;
+        allPublicMembers.forEach(pub => {
           if (stageFilter && pub.stage !== stageFilter) return;
+          const priv = privateCache.get(pub.id);
+          if (!priv || priv.birthMonth !== mm) return;
           list.push({ ...pub, dob: priv.dob || '' });
         });
         list.sort((a, b) => String(a.dob).localeCompare(String(b.dob)));
@@ -1283,17 +1299,16 @@
 
     $('homeBirthdayStage').onchange = loadHomeBirthdays;
 
-    async function privateFor(id) {
-      const d = await db.collection('members_private').doc(id).get();
-      return d.exists ? d.data() : {};
-    }
-
     async function loadMembers(resetPage = false) {
       if (resetPage) page = 1;
       try {
-        const snap = await db.collection('members_public').get();
-        allPublicMembers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const [pubSnap, privSnap] = await Promise.all([
+          db.collection('members_public').get(),
+          db.collection('members_private').get()
+        ]);
+        allPublicMembers = pubSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         allPublicMembers.sort((a, b) => (parseInt(a.code, 10) || 0) - (parseInt(b.code, 10) || 0));
+        privateCache = new Map(privSnap.docs.map(d => [d.id, d.data()]));
         updateStageCounts();
         applyMemberFilter();
       } catch (e) {
@@ -1301,7 +1316,7 @@
       }
     }
 
-    async function applyMemberFilter() {
+    function applyMemberFilter() {
       const stage = $('memberStage').value;
       const term = $('memberSearch').value.trim().toLowerCase();
       filteredMembers = allPublicMembers.filter(m => {
@@ -1316,34 +1331,35 @@
       const start = (page - 1) * PAGE_SIZE;
       const slice = filteredMembers.slice(start, start + PAGE_SIZE);
 
-      const enriched = await Promise.all(slice.map(async m => ({
-        ...m,
-        private: await privateFor(m.id)
-      })));
-
       $('pageInfo').textContent = `صفحة ${page} من ${totalPages} (${filteredMembers.length})`;
       $('prevPage').disabled = page <= 1;
       $('nextPage').disabled = page >= totalPages;
 
-      $('membersBody').innerHTML = enriched.map(x => `
-        <tr>
-          <td><strong>${esc(x.code)}</strong></td>
-          <td>${esc(x.name)}</td>
-          <td><span class="badge">${esc(x.stage)}</span></td>
-          <td>${esc(x.private.dob || '-')}</td>
-          <td>${esc(x.private.phone || '-')}</td>
-          <td>${esc(x.private.guardianPhone || '-')}</td>
-          <td>${esc(x.private.address || '-')}</td>
-          <td>
-            <button type="button" class="btn btn-secondary btn-action" onclick="editMember('${esc(x.id)}')">تعديل</button>
-            <button type="button" class="btn btn-danger btn-action" onclick="deleteMember('${esc(x.id)}', '${esc(x.code)}')"><i class="fa-solid fa-trash"></i></button>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="8" style="text-align:center;">لا توجد نتائج</td></tr>';
+      $('membersBody').innerHTML = slice.map(x => {
+        const priv = privateCache.get(x.id) || {};
+        return `
+          <tr>
+            <td><strong>${esc(x.code)}</strong></td>
+            <td>${esc(x.name)}</td>
+            <td><span class="badge">${esc(x.stage)}</span></td>
+            <td>${esc(priv.dob || '-')}</td>
+            <td>${esc(priv.phone || '-')}</td>
+            <td>${esc(priv.guardianPhone || '-')}</td>
+            <td>${esc(priv.address || '-')}</td>
+            <td>
+              <button type="button" class="btn btn-secondary btn-action" onclick="editMember('${esc(x.id)}')">تعديل</button>
+              <button type="button" class="btn btn-danger btn-action" onclick="deleteMember('${esc(x.id)}', '${esc(x.code)}')"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="8" style="text-align:center;">لا توجد نتائج</td></tr>';
     }
 
     $('searchMembers').onclick = () => { page = 1; applyMemberFilter(); };
-    $('memberSearch').oninput = () => { page = 1; applyMemberFilter(); };
+    $('memberSearch').oninput = () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { page = 1; applyMemberFilter(); }, 220);
+    };
     $('memberStage').onchange = () => { page = 1; applyMemberFilter(); };
     $('resetMembers').onclick = () => {
       $('memberSearch').value = '';
@@ -1436,7 +1452,12 @@
     window.editMember = async id => {
       const m = allPublicMembers.find(a => a.id === id);
       if (!m) return;
-      const priv = await privateFor(id);
+      let priv = privateCache.get(id);
+      if (!priv) {
+        const d = await db.collection('members_private').doc(id).get();
+        priv = d.exists ? d.data() : {};
+        privateCache.set(id, priv);
+      }
       $('editId').value = id;
       $('mName').value = m.name || '';
       $('mStage').value = m.stage || '';
@@ -1619,12 +1640,27 @@
       if (!date) return alert('اختار تاريخ الجلسة');
       if (!stages.length) return alert('اختار مرحلة واحدة على الأقل');
       try {
+        const confirmedOverlaps = sessionsList.filter(s =>
+          s.status === 'confirmed' && s.date === date &&
+          (s.selectedStages || []).some(st => stages.includes(st))
+        );
+        const carryOverPresent = new Set();
+        if (confirmedOverlaps.length) {
+          const recsSnap = await db.collection('attendance_records').where('date', '==', date).get();
+          recsSnap.forEach(d => {
+            const r = d.data();
+            if (r.status === 'present' && stages.includes(r.stage)) carryOverPresent.add(r.memberId);
+          });
+          alert('تنبيه دمج: توجد جلسة مؤكدة لنفس المرحلة اليوم، سيتم دمج الحاضرين تلقائياً دون تكرار الغياب.');
+        }
+
         const existingDraft = sessionsList.find(s => s.status === 'draft' && s.date === date);
         if (existingDraft) {
-          const merged = [...new Set([...(existingDraft.selectedStages || []), ...stages])];
-          currentDraft = await persistDraft(merged, date, existingDraft.presentIds || [], existingDraft.id);
+          const mergedStages = [...new Set([...(existingDraft.selectedStages || []), ...stages])];
+          const mergedPresent = [...new Set([...(existingDraft.presentIds || []), ...carryOverPresent])];
+          currentDraft = await persistDraft(mergedStages, date, mergedPresent, existingDraft.id);
         } else {
-          currentDraft = await persistDraft(stages, date, [], null);
+          currentDraft = await persistDraft(stages, date, [...carryOverPresent], null);
         }
         presentIds = [...(currentDraft.presentIds || [])];
         setCheckedSessionStages(currentDraft.selectedStages || stages);
@@ -1752,11 +1788,30 @@
       if (!currentDraft) return;
       const stages = currentDraft.selectedStages || [];
       const date = currentDraft.date;
-      const roster = allPublicMembers.filter(m => stages.includes(m.stage));
-      const pSet = new Set(presentIds.filter(id => roster.some(m => m.id === id)));
-      const absentCount = Math.max(0, roster.length - pSet.size);
 
-      if (!confirm(`تأكيد جلسة ${date} للمراحل (${stages.join('، ')})؟\nالحاضرون: ${pSet.size}\nالغياب: ${absentCount}`)) return;
+      const confirmedOverlaps = sessionsList.filter(s =>
+        s.status === 'confirmed' && s.date === date &&
+        (s.selectedStages || []).some(st => stages.includes(st))
+      );
+
+      const mergedStagesSet = new Set(stages);
+      confirmedOverlaps.forEach(s => (s.selectedStages || []).forEach(st => mergedStagesSet.add(st)));
+      const finalStages = [...mergedStagesSet];
+
+      const pSet = new Set(presentIds);
+      if (confirmedOverlaps.length) {
+        const recsSnap = await db.collection('attendance_records').where('date', '==', date).get();
+        recsSnap.forEach(d => {
+          const r = d.data();
+          if (r.status === 'present' && finalStages.includes(r.stage) && !stages.includes(r.stage)) pSet.add(r.memberId);
+        });
+      }
+
+      const roster = allPublicMembers.filter(m => finalStages.includes(m.stage));
+      const finalPresentCount = roster.filter(m => pSet.has(m.id)).length;
+      const absentCount = Math.max(0, roster.length - finalPresentCount);
+
+      if (!confirm(`تأكيد جلسة ${date} للمراحل (${finalStages.join('، ')})؟\nالحاضرون: ${finalPresentCount}\nالغياب: ${absentCount}`)) return;
 
       const btn = $('confirmSession');
       btn.disabled = true;
@@ -1767,7 +1822,7 @@
         for (let i = 0; i < roster.length; i += 400) {
           const b = db.batch();
           roster.slice(i, i + 400).forEach(m => {
-            const recRef = db.collection('attendance_records').doc(`${sessionDocId}_${m.id}`);
+            const recRef = db.collection('attendance_records').doc(`${date}_${m.id}`);
             b.set(recRef, {
               sessionId: sessionDocId,
               date,
@@ -1782,27 +1837,31 @@
           await b.commit();
         }
 
-        await sessionRef.set({
+        const finalBatch = db.batch();
+        finalBatch.set(sessionRef, {
           date,
-          selectedStages: stages,
-          stage: stages.join(' + '),
+          selectedStages: finalStages,
+          stage: finalStages.join(' + '),
           status: 'confirmed',
           total: roster.length,
-          present: pSet.size,
+          present: finalPresentCount,
           absent: absentCount,
           createdAt: firebase.firestore.FieldValue.serverTimestamp(),
           createdBy: me.uid
         });
-
+        confirmedOverlaps.forEach(old => {
+          if (old.id !== sessionDocId) finalBatch.delete(db.collection('attendance_sessions').doc(old.id));
+        });
         if (currentDraft.id !== sessionDocId) {
-          await db.collection('attendance_sessions').doc(currentDraft.id).delete();
+          finalBatch.delete(db.collection('attendance_sessions').doc(currentDraft.id));
         }
+        await finalBatch.commit();
 
         currentDraft = null;
         presentIds = [];
         $('activeSessionBox').classList.add('hidden');
         await loadSessionsData();
-        alert(`تم تأكيد الجلسة بنجاح.\nالحضور: ${pSet.size}\nالغياب: ${absentCount}`);
+        alert(`تم تأكيد الجلسة بنجاح.\nالحضور: ${finalPresentCount}\nالغياب: ${absentCount}`);
       } catch (e) {
         alert('تعذر تأكيد الجلسة: ' + friendly(e));
       } finally {
@@ -1883,7 +1942,7 @@
           s.status === 'confirmed' && s.date >= range.from && s.date <= range.to &&
           (!stage || (s.selectedStages || []).includes(stage) || s.stage === stage)
         );
-        exportedPeriodKey = range.key;
+        exportedPeriodKey = `${stage}|${range.key}`;
         exportedSessionIds = matchingSessions.map(s => s.id);
         $('deleteExportedSessionsBtn').disabled = false;
         setMsg('reportStatusMsg', `تم تصدير ${data.length - 1} سجل للفترة ${range.label}. يمكنك الآن حذف الجلسات المؤكدة المصدّرة فقط إذا رغبت.`, 'ok');
@@ -1895,22 +1954,55 @@
     $('deleteExportedSessionsBtn').onclick = async () => {
       let range;
       try { range = getReportRange(); } catch (e) { return alert(e.message); }
-      if (exportedPeriodKey !== range.key) return alert('صدّر هذه الفترة أولًا');
+      const stage = $('reportStage').value;
+      if (exportedPeriodKey !== `${stage}|${range.key}`) return alert('صدّر هذه الفترة أولًا');
       if (!confirm(`حذف الجلسات المؤكدة المصدّرة للفترة ${range.label} فقط؟`)) return;
       try {
         const recSnap = await db.collection('attendance_records').where('date', '>=', range.from).where('date', '<=', range.to).get();
         const refsToDelete = [];
+        const remainingBySession = new Map();
         recSnap.forEach(d => {
           const x = d.data();
-          if (exportedSessionIds.includes(x.sessionId)) refsToDelete.push(d.ref);
+          if (exportedSessionIds.includes(x.sessionId)) {
+            if (!stage || x.stage === stage) {
+              refsToDelete.push(d.ref);
+            } else {
+              const st = remainingBySession.get(x.sessionId) || { present: 0, absent: 0 };
+              if (x.status === 'present') st.present++; else st.absent++;
+              remainingBySession.set(x.sessionId, st);
+            }
+          }
         });
-        exportedSessionIds.forEach(id => refsToDelete.push(db.collection('attendance_sessions').doc(id)));
 
         for (let i = 0; i < refsToDelete.length; i += 400) {
           const b = db.batch();
           refsToDelete.slice(i, i + 400).forEach(r => b.delete(r));
           await b.commit();
         }
+
+        const sessBatch = db.batch();
+        exportedSessionIds.forEach(id => {
+          const sess = sessionsList.find(s => s.id === id);
+          const sessRef = db.collection('attendance_sessions').doc(id);
+          if (!stage || !sess) {
+            sessBatch.delete(sessRef);
+            return;
+          }
+          const leftStages = (sess.selectedStages || []).filter(st => st !== stage);
+          if (!leftStages.length) {
+            sessBatch.delete(sessRef);
+          } else {
+            const counts = remainingBySession.get(id) || { present: 0, absent: 0 };
+            sessBatch.update(sessRef, {
+              selectedStages: leftStages,
+              stage: leftStages.join(' + '),
+              present: counts.present,
+              absent: counts.absent,
+              total: counts.present + counts.absent
+            });
+          }
+        });
+        await sessBatch.commit();
         exportedPeriodKey = null;
         exportedSessionIds = [];
         $('deleteExportedSessionsBtn').disabled = true;
@@ -1952,14 +2044,16 @@
 
     $('exportMembers').onclick = async () => {
       try {
-        const privList = await Promise.all(allPublicMembers.map(m => privateFor(m.id)));
         const data = [
           ['الكود', 'الاسم', 'المرحلة', 'تاريخ الميلاد', 'الهاتف', 'ولي الأمر', 'العنوان'],
-          ...allPublicMembers.map((m, i) => [
-            m.code, m.name, m.stage,
-            privList[i]?.dob || '', privList[i]?.phone || '',
-            privList[i]?.guardianPhone || '', privList[i]?.address || ''
-          ])
+          ...allPublicMembers.map(m => {
+            const priv = privateCache.get(m.id) || {};
+            return [
+              m.code, m.name, m.stage,
+              priv.dob || '', priv.phone || '',
+              priv.guardianPhone || '', priv.address || ''
+            ];
+          })
         ];
         saveXlsx('كل_المخدومين.xlsx', 'المخدومين', data);
       } catch (e) {
@@ -1967,13 +2061,41 @@
       }
     };
 
+    function encodeBackupValue(value) {
+      if (value && typeof value.toDate === 'function' && typeof value.toMillis === 'function') {
+        return { __churchBackupType: 'timestamp', value: value.toDate().toISOString() };
+      }
+      if (value instanceof Date) return { __churchBackupType: 'timestamp', value: value.toISOString() };
+      if (Array.isArray(value)) return value.map(encodeBackupValue);
+      if (value && typeof value === 'object') {
+        const result = {};
+        Object.keys(value).forEach(k => { if (value[k] !== undefined) result[k] = encodeBackupValue(value[k]); });
+        return result;
+      }
+      return value;
+    }
+
+    function decodeBackupValue(value) {
+      if (Array.isArray(value)) return value.map(decodeBackupValue);
+      if (value && typeof value === 'object') {
+        if (value.__churchBackupType === 'timestamp' && typeof value.value === 'string') {
+          const d = new Date(value.value);
+          return Number.isFinite(d.getTime()) ? firebase.firestore.Timestamp.fromDate(d) : value.value;
+        }
+        const result = {};
+        Object.keys(value).forEach(k => { result[k] = decodeBackupValue(value[k]); });
+        return result;
+      }
+      return value;
+    }
+
     async function readAll(col) {
       const snap = await db.collection(col).get();
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      return snap.docs.map(d => ({ id: d.id, ...encodeBackupValue(d.data()) }));
     }
 
     async function makeBackup() {
-      const cols = ['members_public', 'members_private', 'codes', 'servants', 'attendance_sessions', 'attendance_records', 'servant_mass'];
+      const cols = ['members_public', 'members_private', 'codes', 'servants', 'attendance_sessions', 'attendance_records', 'servant_mass', 'system'];
       const collections = {};
       for (const c of cols) collections[c] = await readAll(c);
       return {
@@ -2007,19 +2129,20 @@
       try {
         const raw = JSON.parse(await f.text());
         const data = raw.collections || raw;
-        const cols = ['members_public', 'members_private', 'codes', 'servants', 'attendance_sessions', 'attendance_records', 'servant_mass'];
+        const cols = ['members_public', 'members_private', 'codes', 'servants', 'attendance_sessions', 'attendance_records', 'servant_mass', 'system'];
         for (const c of cols) {
           const arr = data[c] || [];
           for (let i = 0; i < arr.length; i += 350) {
             const batch = db.batch();
             arr.slice(i, i + 350).forEach(item => {
               const { id, ...fields } = item;
-              if (id) batch.set(db.collection(c).doc(id), fields, { merge: true });
+              if (id) batch.set(db.collection(c).doc(id), decodeBackupValue(fields), { merge: true });
             });
             await batch.commit();
           }
         }
         await Promise.all([loadMembers(true), loadServants(), loadSessionsData()]);
+        await syncCounterWithHighestCode();
         setMsg('backupMsg', 'تمت استعادة النسخة الاحتياطية بنجاح.', 'ok');
         alert('تمت الاستعادة بنجاح');
       } catch (e) {
@@ -2046,14 +2169,12 @@
       btn.disabled = true;
       try {
         const schoolYearStartYear = currentSchoolYearStartYear(new Date());
-        const privSnap = await db.collection('members_private').get();
-        const dobMap = new Map(privSnap.docs.map(d => [d.id, d.data().dob || '']));
-
         const updates = [];
         let skippedCount = 0;
 
         allPublicMembers.forEach(m => {
-          const birthYear = parseBirthYear(dobMap.get(m.id));
+          const priv = privateCache.get(m.id);
+          const birthYear = parseBirthYear(priv?.dob || '');
           if (!birthYear) {
             skippedCount++;
             return;
@@ -2114,3 +2235,4 @@
   </script>
 </body>
 </html>
+```
