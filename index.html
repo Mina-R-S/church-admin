@@ -184,6 +184,13 @@
       gap: 8px;
     }
 
+    .section-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      line-height: 1.7;
+    }
+
     .form-group {
       margin-bottom: 12px;
     }
@@ -241,6 +248,15 @@
       color: #fff;
     }
 
+    .btn-sky {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+    }
+
     .btn-secondary {
       background-color: #475569;
       color: #fff;
@@ -252,7 +268,7 @@
     }
 
     .btn-warning {
-      background-color: #b45309;
+      background-color: #d97706;
       color: #fff;
     }
 
@@ -290,6 +306,12 @@
     .btn-row > .btn {
       flex: 1;
       min-width: 140px;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .table-wrap {
@@ -397,6 +419,59 @@
       display: block;
     }
 
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 250;
+      overflow-y: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: linear-gradient(160deg, #1e3a8a, #0f172a 68%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .modal-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -415,7 +490,7 @@
       flex-direction: column;
       align-items: center;
       color: var(--text-muted);
-      font-size: 0.68rem;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
       flex: 1;
@@ -423,7 +498,7 @@
     }
 
     .nav-item i {
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       margin-bottom: 3px;
     }
 
@@ -442,12 +517,6 @@
       color: var(--text-muted);
       font-size: 0.84rem;
       line-height: 1.7;
-    }
-
-    .site-footer a {
-      color: var(--accent-blue);
-      text-decoration: none;
-      font-weight: 700;
     }
   </style>
 </head>
@@ -568,7 +637,14 @@
 
       <!-- المخدومون -->
       <div id="page-members" class="page">
-        <div class="stages-grid" id="stageCountersGrid" style="margin-top: 16px;"></div>
+        <div style="margin-top: 16px; margin-bottom: 14px;">
+          <button type="button" id="openAddMemberModalBtn" class="btn btn-sky">
+            <i class="fa-solid fa-user-plus"></i> إضافة مخدوم جديد
+          </button>
+          <div id="formMsg" class="notice hidden"></div>
+        </div>
+
+        <div class="stages-grid" id="stageCountersGrid"></div>
 
         <div class="section-block">
           <div class="section-title">
@@ -591,47 +667,6 @@
               <i class="fa-solid fa-rotate-left"></i> إعادة ضبط
             </button>
           </div>
-        </div>
-
-        <div class="section-block">
-          <div class="section-title" id="memberFormTitle">
-            <i class="fa-solid fa-user-plus" style="color: var(--success);"></i>
-            إضافة مخدوم جديد
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="mName">الاسم الثلاثي أو الرباعي</label>
-            <input id="mName" class="form-control" placeholder="الاسم بالكامل" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="mStage">المرحلة</label>
-            <select id="mStage" class="form-select"></select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="mDob">تاريخ الميلاد</label>
-            <input id="mDob" type="date" class="form-control" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="mPhone">رقم الهاتف</label>
-            <input id="mPhone" inputmode="tel" class="form-control" placeholder="01xxxxxxxxx" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="mGuardian">رقم هاتف ولي الأمر</label>
-            <input id="mGuardian" inputmode="tel" class="form-control" placeholder="01xxxxxxxxx" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="mAddress">العنوان</label>
-            <input id="mAddress" class="form-control" placeholder="عنوان السكن" />
-          </div>
-          <input id="editId" type="hidden" />
-          <div class="btn-row">
-            <button type="button" id="saveMember" class="btn btn-success">
-              <i class="fa-solid fa-floppy-disk"></i> حفظ البيانات
-            </button>
-            <button type="button" id="cancelEdit" class="btn btn-secondary hidden">
-              <i class="fa-solid fa-xmark"></i> إلغاء التعديل
-            </button>
-          </div>
-          <div id="formMsg" class="notice hidden"></div>
         </div>
 
         <div class="section-block">
@@ -667,11 +702,12 @@
             <i class="fa-solid fa-file-excel" style="color: var(--success);"></i>
             استخراج أسماء وأكواد مرحلة
           </div>
+          <p class="section-desc">ينزّل ملف Excel بأسماء وأكواد المرحلة المختارة، أو تصدير كامل المخدومين.</p>
           <div class="form-group">
             <label class="form-label" for="exportStageSelect">المرحلة المطلوب استخراجها</label>
             <select id="exportStageSelect" class="form-select"></select>
           </div>
-          <div class="btn-row">
+          <div class="btn-stack">
             <button type="button" id="exportStageBtn" class="btn btn-primary">
               <i class="fa-solid fa-file-excel"></i> استخراج بيانات المرحلة
             </button>
@@ -680,31 +716,54 @@
             </button>
           </div>
         </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <i class="fa-solid fa-arrow-up-right-dots" style="color: var(--warning);"></i>
+            نهاية الموسم — ترقية المراحل
+          </div>
+          <p class="section-desc">
+            يحدد المرحلة حسب العمر في التاريخ المرجعي (6–7 أولى وتانية ابتدائي، 8–9 تالتة ورابعة ابتدائي، 10–11 خامسة وسادسة ابتدائي، 12–14 إعدادي، 15–17 ثانوي، 18 فأعلى جامعة وخريجين). يجب تنزيل نسخة احتياطية أولًا.
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="seasonDate">التاريخ المرجعي لحساب العمر</label>
+            <input id="seasonDate" type="date" class="form-control" />
+          </div>
+          <button type="button" id="advanceSeason" class="btn btn-warning" disabled>
+            <i class="fa-solid fa-calendar-check"></i> نهاية الموسم
+          </button>
+          <div id="seasonMsg" class="notice">نزّل نسخة احتياطية كاملة أولًا لتفعيل زر نهاية الموسم.</div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <i class="fa-solid fa-shield-halved" style="color: var(--success);"></i>
+            حماية البيانات والنسخ الاحتياطي
+          </div>
+          <p class="section-desc">تنزيل نسخة احتياطية من البيانات أو استعادة نسخة سابقة من ملفات الجهاز.</p>
+          <input id="restoreFile" type="file" accept="application/json" class="hidden" />
+          <div class="btn-stack">
+            <button type="button" id="backupJson" class="btn btn-primary">
+              <i class="fa-solid fa-download"></i> تنزيل نسخة احتياطية كاملة
+            </button>
+            <button type="button" id="restoreJson" class="btn btn-secondary">
+              <i class="fa-solid fa-clock-rotate-left"></i> استعادة من نسخة احتياطية
+            </button>
+          </div>
+          <div id="backupMsg" class="notice hidden"></div>
+        </div>
       </div>
 
       <!-- الخدام -->
       <div id="page-servants" class="page">
-        <div class="section-block" style="margin-top: 16px;">
-          <div class="section-title">
-            <i class="fa-solid fa-user-plus" style="color: var(--accent-blue);"></i>
-            إضافة خادم جديد
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="sUid">UID الخادم (للدخول والصلاحيات)</label>
-            <input id="sUid" class="form-control" placeholder="أدخل UID الخادم" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="sName">اسم الخادم بالكامل</label>
-            <input id="sName" class="form-control" placeholder="اكتب الاسم هنا" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="sType">المرحلة / الخدمة</label>
-            <select id="sType" class="form-select"></select>
-          </div>
-          <button type="button" id="addServant" class="btn btn-primary">
-            <i class="fa-solid fa-floppy-disk"></i> حفظ البيانات
+        <div style="margin-top: 16px; margin-bottom: 14px;">
+          <button type="button" id="openAddServantModalBtn" class="btn btn-sky">
+            <i class="fa-solid fa-user-plus"></i> إضافة خادم جديد
           </button>
+          <div id="servantMsg" class="notice hidden"></div>
         </div>
+
+        <div class="stages-grid" id="servantCountersGrid"></div>
 
         <div class="section-block">
           <div class="section-title">
@@ -720,6 +779,7 @@
               <thead>
                 <tr>
                   <th>اسم الخادم</th>
+                  <th>الهاتف</th>
                   <th>المرحلة / الخدمة</th>
                   <th>حضور القداس</th>
                   <th>حذف</th>
@@ -738,7 +798,7 @@
             <i class="fa-solid fa-calendar-check" style="color: var(--accent-blue);"></i>
             إنشاء جلسة حضور جديدة
           </div>
-          <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 12px;">
+          <p class="section-desc" style="line-height: 1.8;">
             اختار تاريخ الجلسة والمراحل المشاركة. أي شخص من المراحل المختارة لا يُسجَّل حاضرًا يُحسب غائبًا عند التأكيد، وإذا خرجت قبل التأكيد تُحفظ الجلسة في المسودات لاستكمالها لاحقًا.
           </p>
           <div class="form-group">
@@ -803,7 +863,7 @@
             <i class="fa-solid fa-file-excel" style="color: var(--success);"></i>
             تقرير الحضور الأسبوعي أو الشهري
           </div>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.7;">
+          <p class="section-desc">
             صدّر التقرير إلى Excel أولًا، وبعدها يمكنك حذف الجلسات المؤكدة المصدّرة فقط لتفادي التراكم دون المساس بأعضاء الكنيسة أو المسودات.
           </p>
           <div class="form-group">
@@ -834,62 +894,6 @@
           <div id="reportStatusMsg" class="notice">صدّر التقرير أولًا قبل تفعيل حذف سجلات الفترة.</div>
         </div>
       </div>
-
-      <!-- الإعدادات -->
-      <div id="page-tools" class="page">
-        <div class="section-block" style="margin-top: 16px;">
-          <div class="section-title">
-            <i class="fa-solid fa-arrow-up-right-dots" style="color: var(--warning);"></i>
-            نهاية الموسم — ترقية المراحل
-          </div>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px; line-height: 1.7;">
-            يحدد المرحلة حسب العمر في التاريخ المرجعي (6–7 أولى وتانية ابتدائي، 8–9 تالتة ورابعة ابتدائي، 10–11 خامسة وسادسة ابتدائي، 12–14 إعدادي، 15–17 ثانوي، 18 فأعلى جامعة وخريجين). يجب تنزيل نسخة احتياطية أولًا.
-          </p>
-          <div class="form-group">
-            <label class="form-label" for="seasonDate">التاريخ المرجعي لحساب العمر</label>
-            <input id="seasonDate" type="date" class="form-control" />
-          </div>
-          <button type="button" id="advanceSeason" class="btn btn-warning" disabled>
-            <i class="fa-solid fa-calendar-check"></i> نهاية الموسم
-          </button>
-          <div id="seasonMsg" class="notice">نزّل نسخة احتياطية كاملة أولًا لتفعيل زر نهاية الموسم.</div>
-        </div>
-
-        <div class="section-block">
-          <div class="section-title">
-            <i class="fa-solid fa-shield-halved" style="color: var(--success);"></i>
-            حماية البيانات والنسخ الاحتياطي
-          </div>
-          <button type="button" id="backupJson" class="btn btn-primary">
-            <i class="fa-solid fa-download"></i> تنزيل نسخة احتياطية كاملة
-          </button>
-          <div class="form-group" style="margin-top: 14px;">
-            <label class="form-label" for="restoreFile">استعادة من نسخة احتياطية (JSON)</label>
-            <input id="restoreFile" type="file" accept="application/json" class="form-control" />
-          </div>
-          <button type="button" id="restoreJson" class="btn btn-secondary">
-            <i class="fa-solid fa-clock-rotate-left"></i> استعادة من نسخة احتياطية
-          </button>
-        </div>
-
-        <div class="section-block">
-          <div class="section-title">
-            <i class="fa-solid fa-trash-can" style="color: var(--danger);"></i>
-            مسح سجلات الحضور لفترة محددة
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="clearFrom">من تاريخ</label>
-            <input id="clearFrom" type="date" class="form-control" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="clearTo">إلى تاريخ</label>
-            <input id="clearTo" type="date" class="form-control" />
-          </div>
-          <button type="button" id="clearAttendance" class="btn btn-danger">
-            <i class="fa-solid fa-trash"></i> مسح سجلات الحضور المحددة
-          </button>
-        </div>
-      </div>
     </main>
 
     <footer class="site-footer">
@@ -897,6 +901,69 @@
       <div>© جميع الحقوق محفوظة</div>
       <div style="color: var(--accent-blue); margin-top: 2px;">قام بإعداد هذا الموقع Mina.R.S</div>
     </footer>
+  </div>
+
+  <!-- نافذة إضافة / تعديل مخدوم -->
+  <div id="memberModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="memberFormTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="memberFormTitle">إضافة مخدوم جديد</div>
+        <button type="button" class="modal-close" id="closeMemberModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mName">اسم المخدوم بالكامل (الثلاثي أو الرباعي)</label>
+        <input id="mName" class="form-control" placeholder="اكتب الاسم هنا" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mStage">المرحلة</label>
+        <select id="mStage" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mDob">تاريخ الميلاد</label>
+        <input id="mDob" type="date" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mPhone">رقم الهاتف</label>
+        <input id="mPhone" inputmode="tel" class="form-control" placeholder="01xxxxxxxxx" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mGuardian">رقم هاتف ولي الأمر</label>
+        <input id="mGuardian" inputmode="tel" class="form-control" placeholder="01xxxxxxxxx" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mAddress">العنوان</label>
+        <input id="mAddress" class="form-control" placeholder="عنوان السكن" />
+      </div>
+      <input id="editId" type="hidden" />
+      <button type="button" id="saveMember" class="btn btn-sky" style="margin-top: 6px;">
+        <i class="fa-solid fa-floppy-disk"></i> حفظ البيانات
+      </button>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة خادم جديد -->
+  <div id="servantModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="servantFormTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="servantFormTitle">إضافة خادم جديد</div>
+        <button type="button" class="modal-close" id="closeServantModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sName">اسم الخادم بالكامل</label>
+        <input id="sName" class="form-control" placeholder="اكتب الاسم هنا" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sType">المرحلة / الخدمة</label>
+        <select id="sType" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sPhone">رقم هاتف الخادم</label>
+        <input id="sPhone" inputmode="tel" class="form-control" placeholder="01xxxxxxxxx" />
+      </div>
+      <button type="button" id="addServant" class="btn btn-sky" style="margin-top: 6px;">
+        <i class="fa-solid fa-floppy-disk"></i> حفظ البيانات
+      </button>
+    </div>
   </div>
 
   <nav id="bottomNav" class="bottom-nav hidden">
@@ -915,10 +982,6 @@
     <div class="nav-item" data-page="attendance">
       <i class="fa-solid fa-clipboard-check"></i>
       <span>الحضور</span>
-    </div>
-    <div class="nav-item" data-page="tools">
-      <i class="fa-solid fa-sliders"></i>
-      <span>الإعدادات</span>
     </div>
   </nav>
 
@@ -992,6 +1055,23 @@
       `).join('');
     }
 
+    function renderServantCounters() {
+      $('servantCountersGrid').innerHTML = SERVANT_ROLES.map((role, idx) => `
+        <div class="stat-card" style="padding: 10px; text-align: center;">
+          <div class="stat-title" style="font-size: 0.76rem;">${esc(role)}</div>
+          <div class="stat-value" id="servantCount_${idx}" style="font-size: 1.25rem;">0</div>
+        </div>
+      `).join('');
+    }
+
+    function updateServantCounters() {
+      SERVANT_ROLES.forEach((role, idx) => {
+        const el = $('servantCount_' + idx);
+        if (el) el.textContent = servants.filter(s => s.type === role).length;
+      });
+      $('nServants').textContent = servants.length;
+    }
+
     function renderSessionStageCheckboxes() {
       $('sessionStagesBoxes').innerHTML = STAGES.map(st => `
         <label class="check-label">
@@ -1002,6 +1082,7 @@
     }
 
     renderStageCounters();
+    renderServantCounters();
     renderSessionStageCheckboxes();
     fillSelect('memberStage', STAGES, 'كل المراحل');
     fillSelect('homeBirthdayStage', STAGES, 'كل المراحل');
@@ -1017,8 +1098,38 @@
     $('reportMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     $('reportWeekStart').value = shiftDateKey(-6, now);
     $('seasonDate').value = todayStr;
-    $('clearFrom').value = shiftDateKey(-6, now);
-    $('clearTo').value = todayStr;
+
+    function openMemberModal(isEdit = false) {
+      $('memberFormTitle').textContent = isEdit ? 'تعديل بيانات مخدوم' : 'إضافة مخدوم جديد';
+      $('memberModal').classList.remove('hidden');
+    }
+
+    function closeMemberModal() {
+      $('memberModal').classList.add('hidden');
+      clearMemberForm();
+    }
+
+    function openServantModal() {
+      $('sName').value = '';
+      $('sType').value = '';
+      $('sPhone').value = '';
+      $('servantModal').classList.remove('hidden');
+    }
+
+    function closeServantModal() {
+      $('servantModal').classList.add('hidden');
+    }
+
+    $('openAddMemberModalBtn').onclick = () => {
+      clearMemberForm();
+      openMemberModal(false);
+    };
+    $('closeMemberModal').onclick = closeMemberModal;
+    $('memberModal').onclick = e => { if (e.target === $('memberModal')) closeMemberModal(); };
+
+    $('openAddServantModalBtn').onclick = openServantModal;
+    $('closeServantModal').onclick = closeServantModal;
+    $('servantModal').onclick = e => { if (e.target === $('servantModal')) closeServantModal(); };
 
     function stageForAge(age) {
       if (!Number.isFinite(age) || age < 6) return null;
@@ -1307,7 +1418,7 @@
           await b.commit();
           setMsg('formMsg', `تمت الإضافة بنجاح! كود المخدوم هو: [${code}]`, 'ok');
         }
-        clearMemberForm();
+        closeMemberModal();
         await loadMembers(false);
         await loadHomeBirthdays();
       } catch (e) {
@@ -1328,9 +1439,7 @@
       $('mPhone').value = priv.phone || '';
       $('mGuardian').value = priv.guardianPhone || '';
       $('mAddress').value = priv.address || '';
-      $('memberFormTitle').innerHTML = '<i class="fa-solid fa-pen-to-square" style="color:var(--accent-blue);"></i> تعديل بيانات المخدوم';
-      $('cancelEdit').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      openMemberModal(true);
     };
 
     window.deleteMember = async (id, code) => {
@@ -1348,11 +1457,9 @@
       }
     };
 
-    $('cancelEdit').onclick = clearMemberForm;
     function clearMemberForm() {
-      ['mName', 'mDob', 'mPhone', 'mGuardian', 'mAddress', 'editId'].forEach(id => $(id).value = '');
-      $('memberFormTitle').innerHTML = '<i class="fa-solid fa-user-plus" style="color:var(--success);"></i> إضافة مخدوم جديد';
-      $('cancelEdit').classList.add('hidden');
+      ['mName', 'mStage', 'mDob', 'mPhone', 'mGuardian', 'mAddress', 'editId'].forEach(id => $(id).value = '');
+      $('memberFormTitle').textContent = 'إضافة مخدوم جديد';
     }
 
     async function loadTodayMass() {
@@ -1366,23 +1473,28 @@
     }
 
     $('addServant').onclick = async () => {
-      const uid = $('sUid').value.trim();
       const name = $('sName').value.trim();
       const type = $('sType').value;
-      if (!uid || !name || !type) return alert('أكمل UID الخادم والاسم والمرحلة/الخدمة');
-      if (!ADMINS.includes(uid)) return alert('هذا الـ UID غير موجود ضمن قائمة الحسابات المعتمدة');
+      const phone = $('sPhone').value.trim();
+      if (!name || !type || !phone) return alert('أكمل اسم الخادم والمرحلة/الخدمة ورقم الهاتف');
+      const btn = $('addServant');
+      btn.disabled = true;
       try {
-        await db.collection('servants').doc(uid).set({
-          uid,
+        const ref = db.collection('servants').doc();
+        await ref.set({
           name,
           type,
+          phone,
+          createdBy: me.uid,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-        $('sUid').value = '';
-        $('sName').value = '';
+        });
+        closeServantModal();
+        setMsg('servantMsg', `تمت إضافة الخادم (${name}) بنجاح.`, 'ok');
         await loadServants();
       } catch (e) {
         alert(friendly(e));
+      } finally {
+        btn.disabled = false;
       }
     };
 
@@ -1393,7 +1505,7 @@
         const s = await db.collection('servants').get();
         servants = s.docs.map(d => ({ id: d.id, ...d.data() }));
         servants.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
-        $('nServants').textContent = servants.length;
+        updateServantCounters();
         await loadTodayMass();
       } catch (e) {
         console.error(e);
@@ -1408,6 +1520,7 @@
         return `
           <tr>
             <td><strong>${esc(x.name)}</strong></td>
+            <td style="direction: ltr; text-align: right;">${esc(x.phone || '-')}</td>
             <td><span class="badge" style="background-color: #0284c7;">${esc(x.type)}</span></td>
             <td>
               <button type="button" class="btn btn-mass btn-action ${isAttended ? 'attended' : ''}" onclick="toggleMassToday('${esc(x.id)}')">
@@ -1421,7 +1534,7 @@
             </td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="4" style="text-align:center;">لا يوجد خدام مسجلون</td></tr>';
+      }).join('') || '<tr><td colspan="5" style="text-align:center;">لا يوجد خدام مسجلون</td></tr>';
     }
 
     window.toggleMassToday = async servantId => {
@@ -1873,15 +1986,21 @@
         backupReady = true;
         $('advanceSeason').disabled = false;
         setMsg('seasonMsg', 'تم تنزيل النسخة الاحتياطية بنجاح. زر نهاية الموسم متاح الآن.', 'ok');
+        setMsg('backupMsg', 'تم تنزيل النسخة الاحتياطية الكاملة بنجاح.', 'ok');
       } catch (e) {
         alert('فشل تنزيل النسخة الاحتياطية: ' + friendly(e));
       }
     };
 
-    $('restoreJson').onclick = async () => {
+    $('restoreJson').onclick = () => {
+      $('restoreFile').value = '';
+      $('restoreFile').click();
+    };
+
+    $('restoreFile').onchange = async () => {
       const f = $('restoreFile').files[0];
-      if (!f) return alert('اختار ملف النسخة الاحتياطية');
-      if (!confirm('هل تريد استعادة النسخة الاحتياطية؟')) return;
+      if (!f) return;
+      if (!confirm(`هل تريد استعادة النسخة الاحتياطية من الملف (${f.name})؟`)) return;
       try {
         const raw = JSON.parse(await f.text());
         const data = raw.collections || raw;
@@ -1898,8 +2017,10 @@
           }
         }
         await Promise.all([loadMembers(true), loadServants(), loadSessionsData()]);
+        setMsg('backupMsg', 'تمت استعادة النسخة الاحتياطية بنجاح.', 'ok');
         alert('تمت الاستعادة بنجاح');
       } catch (e) {
+        setMsg('backupMsg', 'تعذر الاستعادة: ' + friendly(e), 'err');
         alert('تعذر الاستعادة: ' + friendly(e));
       }
     };
@@ -1939,26 +2060,6 @@
         alert(`تم تحديث مرحلة ${changed} مخدوم بنجاح`);
       } catch (e) {
         alert('تعذر تنفيذ نهاية الموسم: ' + friendly(e));
-      }
-    };
-
-    $('clearAttendance').onclick = async () => {
-      const from = $('clearFrom').value, to = $('clearTo').value;
-      if (!from || !to || from > to) return alert('حدد فترة صحيحة');
-      if (!confirm('حذف سجلات الحضور والجلسات في الفترة المحددة؟')) return;
-      try {
-        for (const col of ['attendance_records', 'attendance_sessions']) {
-          const snap = await db.collection(col).where('date', '>=', from).where('date', '<=', to).get();
-          for (let i = 0; i < snap.docs.length; i += 400) {
-            const b = db.batch();
-            snap.docs.slice(i, i + 400).forEach(d => b.delete(d.ref));
-            await b.commit();
-          }
-        }
-        await loadSessionsData();
-        alert('تم مسح سجلات الفترة المحددة');
-      } catch (e) {
-        alert(friendly(e));
       }
     };
   </script>
