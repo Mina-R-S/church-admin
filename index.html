@@ -723,12 +723,8 @@
             نهاية الموسم — ترقية المراحل
           </div>
           <p class="section-desc">
-            يحدد المرحلة حسب العمر في التاريخ المرجعي (6–7 أولى وتانية ابتدائي، 8–9 تالتة ورابعة ابتدائي، 10–11 خامسة وسادسة ابتدائي، 12–14 إعدادي، 15–17 ثانوي، 18 فأعلى جامعة وخريجين). يجب تنزيل نسخة احتياطية أولًا.
+            يبدأ الموسم الجديد يوم <strong>11 سبتمبر</strong> من كل سنة، وعند تفعيله ينقل كل مخدوم مرحلة واحدة للأمام بغض النظر عن تاريخ ميلاده (حتى لو كان عيد ميلاده في شهر 10). يلزم تنزيل نسخة احتياطية كاملة في كل مرة قبل التنفيذ.
           </p>
-          <div class="form-group">
-            <label class="form-label" for="seasonDate">التاريخ المرجعي لحساب العمر</label>
-            <input id="seasonDate" type="date" class="form-control" />
-          </div>
           <button type="button" id="advanceSeason" class="btn btn-warning" disabled>
             <i class="fa-solid fa-calendar-check"></i> نهاية الموسم
           </button>
@@ -1002,6 +998,8 @@
     const SERVANT_ROLES = STAGES.concat(['خادم عام', 'أب كاهن']);
     const PAGE_SIZE = 30;
     const COUNTER_DOC = 'system/members_counter';
+    const SEASON_DOC = 'system/season_state';
+    const SEASON_CUTOFF_MMDD = '09-11';
 
     const $ = id => document.getElementById(id);
     let me = null;
@@ -1014,6 +1012,7 @@
     let presentIds = [];
     let page = 1;
     let backupReady = false;
+    let completedSeasonYear = null;
     let exportedPeriodKey = null;
     let exportedSessionIds = [];
 
@@ -1097,7 +1096,54 @@
     $('sessionDate').value = todayStr;
     $('reportMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     $('reportWeekStart').value = shiftDateKey(-6, now);
-    $('seasonDate').value = todayStr;
+
+    function currentSeasonYearInfo() {
+      const d = new Date();
+      const year = d.getFullYear();
+      const mmdd = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const reachedSept11 = mmdd >= SEASON_CUTOFF_MMDD;
+      return { year, mmdd, reachedSept11 };
+    }
+
+    function refreshSeasonButtonState() {
+      const { year, reachedSept11 } = currentSeasonYearInfo();
+      const alreadyDoneThisYear = completedSeasonYear === year;
+      if (!reachedSept11) {
+        $('advanceSeason').disabled = true;
+        setMsg('seasonMsg', `نهاية الموسم متاحة فقط بعد يوم 11 سبتمبر من سنة ${year} (التاريخ الحالي: ${todayStr}).`, '');
+        return;
+      }
+      if (alreadyDoneThisYear) {
+        $('advanceSeason').disabled = true;
+        setMsg('seasonMsg', `تم تنفيذ نهاية الموسم لسنة ${year} بالفعل ولا يمكن تكرارها في نفس السنة.`, 'ok');
+        return;
+      }
+      if (!backupReady) {
+        $('advanceSeason').disabled = true;
+        setMsg('seasonMsg', `نزّل نسخة احتياطية كاملة أولًا لتفعيل زر نهاية الموسم لسنة ${year}.`, '');
+        return;
+      }
+      $('advanceSeason').disabled = false;
+      setMsg('seasonMsg', `النسخة الاحتياطية جاهزة والموسم مفتوح لسنة ${year}. عند الضغط سيتم نقل كل مخدوم مرحلة واحدة للأمام.`, 'ok');
+    }
+
+    async function loadSeasonState() {
+      try {
+        const snap = await db.doc(SEASON_DOC).get();
+        completedSeasonYear = snap.exists ? (snap.data().lastCompletedYear || null) : null;
+      } catch (e) {
+        console.error(e);
+      }
+      refreshSeasonButtonState();
+    }
+
+    function nextStageFor(stage) {
+      if (stage === STAGES[0]) return STAGES[0];
+      const idx = STAGES.indexOf(stage);
+      if (idx === -1) return null;
+      if (idx >= STAGES.length - 1) return STAGES[STAGES.length - 1];
+      return STAGES[idx + 1];
+    }
 
     function openMemberModal(isEdit = false) {
       $('memberFormTitle').textContent = isEdit ? 'تعديل بيانات مخدوم' : 'إضافة مخدوم جديد';
@@ -1131,26 +1177,6 @@
     $('closeServantModal').onclick = closeServantModal;
     $('servantModal').onclick = e => { if (e.target === $('servantModal')) closeServantModal(); };
 
-    function stageForAge(age) {
-      if (!Number.isFinite(age) || age < 6) return null;
-      if (age <= 7) return STAGES[0];
-      if (age <= 9) return STAGES[1];
-      if (age <= 11) return STAGES[2];
-      if (age <= 14) return STAGES[3];
-      if (age <= 17) return STAGES[4];
-      return STAGES[5];
-    }
-
-    function ageAt(dob, asOf) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || '')) return null;
-      const b = new Date(dob + 'T00:00:00');
-      const r = new Date(asOf + 'T00:00:00');
-      if (Number.isNaN(b.getTime()) || Number.isNaN(r.getTime())) return null;
-      let a = r.getFullYear() - b.getFullYear();
-      if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) a--;
-      return a;
-    }
-
     function friendly(e) {
       return ({
         'auth/invalid-credential': 'البريد الإلكتروني أو كلمة المرور غير صحيحين',
@@ -1166,6 +1192,7 @@
         document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + nav.dataset.page));
         if (nav.dataset.page === 'home') loadHomeBirthdays();
         if (nav.dataset.page === 'servants') loadTodayMass();
+        if (nav.dataset.page === 'members') refreshSeasonButtonState();
         if (nav.dataset.page === 'attendance') {
           renderDrafts();
           renderRecentSessions();
@@ -1206,7 +1233,8 @@
       await Promise.all([
         loadMembers(true),
         loadServants(),
-        loadSessionsData()
+        loadSessionsData(),
+        loadSeasonState()
       ]);
       await loadHomeBirthdays();
     });
@@ -1984,8 +2012,7 @@
         const b = await makeBackup();
         download(`نسخة_احتياطية_كنيسة_${todayStr}.json`, JSON.stringify(b, null, 2), 'application/json');
         backupReady = true;
-        $('advanceSeason').disabled = false;
-        setMsg('seasonMsg', 'تم تنزيل النسخة الاحتياطية بنجاح. زر نهاية الموسم متاح الآن.', 'ok');
+        refreshSeasonButtonState();
         setMsg('backupMsg', 'تم تنزيل النسخة الاحتياطية الكاملة بنجاح.', 'ok');
       } catch (e) {
         alert('فشل تنزيل النسخة الاحتياطية: ' + friendly(e));
@@ -2026,39 +2053,58 @@
     };
 
     $('advanceSeason').onclick = async () => {
-      const asOf = $('seasonDate').value;
-      if (!backupReady || !asOf) return alert('نزّل نسخة احتياطية كاملة أولًا');
-      if (!confirm(`تحديث مرحلة كل مخدوم حسب العمر في التاريخ ${asOf}؟`)) return;
+      const { year, reachedSept11 } = currentSeasonYearInfo();
+      if (!reachedSept11) {
+        refreshSeasonButtonState();
+        return alert(`نهاية الموسم غير متاحة قبل يوم 11 سبتمبر من سنة ${year}.`);
+      }
+      if (completedSeasonYear === year) {
+        refreshSeasonButtonState();
+        return alert(`تم تنفيذ نهاية الموسم لسنة ${year} بالفعل.`);
+      }
+      if (!backupReady) {
+        refreshSeasonButtonState();
+        return alert('نزّل نسخة احتياطية كاملة أولًا');
+      }
+      if (!confirm(`تأكيد نهاية موسم ${year} ونقل كل مخدوم مرحلة واحدة للأمام؟`)) return;
+
+      const btn = $('advanceSeason');
+      btn.disabled = true;
       try {
-        const privSnap = await db.collection('members_private').get();
-        const dobMap = new Map(privSnap.docs.map(d => [d.id, d.data().dob || '']));
-        let changed = 0;
         const updates = [];
         allPublicMembers.forEach(m => {
-          const age = ageAt(dobMap.get(m.id), asOf);
-          const target = stageForAge(age);
+          const target = nextStageFor(m.stage);
           if (target && m.stage !== target) {
             updates.push({ id: m.id, stage: target });
           }
         });
+
         for (let i = 0; i < updates.length; i += 350) {
           const batch = db.batch();
           updates.slice(i, i + 350).forEach(u => {
             batch.update(db.collection('members_public').doc(u.id), {
               stage: u.stage,
+              seasonYear: year,
               updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
           });
           await batch.commit();
-          changed += updates.slice(i, i + 350).length;
         }
+
+        await db.doc(SEASON_DOC).set({
+          lastCompletedYear: year,
+          completedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          completedBy: me.uid
+        }, { merge: true });
+
+        completedSeasonYear = year;
         backupReady = false;
-        $('advanceSeason').disabled = true;
         await loadMembers(false);
         await loadHomeBirthdays();
-        setMsg('seasonMsg', `اكتملت نهاية الموسم وتم تحديث مرحلة ${changed} مخدوم.`, 'ok');
-        alert(`تم تحديث مرحلة ${changed} مخدوم بنجاح`);
+        refreshSeasonButtonState();
+        alert(`تم تنفيذ نهاية موسم ${year} ونقل ${updates.length} مخدوم مرحلة واحدة للأمام.`);
       } catch (e) {
+        refreshSeasonButtonState();
         alert('تعذر تنفيذ نهاية الموسم: ' + friendly(e));
       }
     };
